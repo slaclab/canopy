@@ -11,7 +11,7 @@
 | src/canopy/analytics/api/v1/events.py                        |        9 |        0 |    100% |           |
 | src/canopy/analytics/api/v1/health.py                        |        9 |        0 |    100% |           |
 | src/canopy/analytics/api/v1/router.py                        |        6 |        0 |    100% |           |
-| src/canopy/analytics/app.py                                  |       23 |        0 |    100% |           |
+| src/canopy/analytics/app.py                                  |       25 |        0 |    100% |           |
 | src/canopy/analytics/config.py                               |        7 |        0 |    100% |           |
 | src/canopy/analytics/dependencies.py                         |       16 |        0 |    100% |           |
 | src/canopy/analytics/errors.py                               |        5 |        0 |    100% |           |
@@ -39,7 +39,7 @@
 | src/canopy/converter/api/v1/conversions.py                   |       80 |        1 |     99% |        59 |
 | src/canopy/converter/api/v1/health.py                        |        3 |        0 |    100% |           |
 | src/canopy/converter/api/v1/router.py                        |        6 |        0 |    100% |           |
-| src/canopy/converter/app.py                                  |       26 |        0 |    100% |           |
+| src/canopy/converter/app.py                                  |       28 |        0 |    100% |           |
 | src/canopy/converter/config.py                               |       16 |        0 |    100% |           |
 | src/canopy/converter/dependencies.py                         |       16 |        0 |    100% |           |
 | src/canopy/converter/errors.py                               |       14 |        0 |    100% |           |
@@ -92,7 +92,7 @@
 | src/canopy/elog/api/v1/apps.py                               |       33 |        0 |    100% |           |
 | src/canopy/elog/api/v1/health.py                             |       10 |        0 |    100% |           |
 | src/canopy/elog/api/v1/router.py                             |        6 |        0 |    100% |           |
-| src/canopy/elog/app.py                                       |       36 |        0 |    100% |           |
+| src/canopy/elog/app.py                                       |       38 |        0 |    100% |           |
 | src/canopy/elog/config.py                                    |       48 |        2 |     96% |   49, 119 |
 | src/canopy/elog/dependencies.py                              |        7 |        1 |     86% |        15 |
 | src/canopy/elog/errors.py                                    |       23 |        0 |    100% |           |
@@ -121,7 +121,7 @@
 | src/canopy/formula\_engine/api/v1/router.py                  |       10 |        0 |    100% |           |
 | src/canopy/formula\_engine/api/v1/validate.py                |       10 |        0 |    100% |           |
 | src/canopy/formula\_engine/api/v1/ws.py                      |      136 |       14 |     90% |170-174, 179-180, 205-207, 225, 240-242 |
-| src/canopy/formula\_engine/app.py                            |       45 |        0 |    100% |           |
+| src/canopy/formula\_engine/app.py                            |       47 |        0 |    100% |           |
 | src/canopy/formula\_engine/config.py                         |       31 |        0 |    100% |           |
 | src/canopy/formula\_engine/dependencies.py                   |       11 |        2 |     82% |    16, 20 |
 | src/canopy/formula\_engine/errors.py                         |       49 |        0 |    100% |           |
@@ -138,7 +138,7 @@
 | src/canopy/formula\_engine/services/formula\_service.py      |       98 |        2 |     98% |   87, 170 |
 | src/canopy/formula\_engine/services/parser.py                |      130 |       11 |     92% |105-109, 157-158, 163, 165, 167, 170, 176, 202, 212 |
 | src/canopy/formula\_engine/services/scalar\_evaluator.py     |       34 |        1 |     97% |        43 |
-| src/canopy/formula\_engine/services/subscription\_manager.py |      533 |       26 |     95% |420, 648, 663, 666, 672, 682, 747, 767, 772-776, 833-834, 856, 859-860, 874-877, 897, 916, 922, 1128 |
+| src/canopy/formula\_engine/services/subscription\_manager.py |      533 |       28 |     95% |420, 648, 663, 666, 672, 682, 747, 767, 770-776, 833-834, 856, 859-860, 874-877, 897, 916, 922, 1128 |
 | src/canopy/formula\_engine/services/table\_store.py          |      954 |       30 |     97% |269, 272-274, 289-290, 319-320, 330-333, 476, 483, 621, 670, 694-696, 928, 949, 997-998, 1014, 1079, 1084, 1260, 1383, 1426, 1438-1439 |
 | src/canopy/formula\_engine/services/timeseries\_evaluator.py |       42 |        8 |     81% |58, 67, 80-85 |
 | src/canopy/formula\_engine/services/waveform\_evaluator.py   |       40 |        2 |     95% |    52, 69 |
@@ -149,7 +149,7 @@
 | src/canopy/hare/api/v1/pvs.py                                |       18 |        0 |    100% |           |
 | src/canopy/hare/api/v1/router.py                             |        8 |        0 |    100% |           |
 | src/canopy/hare/api/v1/ws.py                                 |       42 |        4 |     90% |95, 98-100 |
-| src/canopy/hare/app.py                                       |       32 |        0 |    100% |           |
+| src/canopy/hare/app.py                                       |       34 |        0 |    100% |           |
 | src/canopy/hare/config.py                                    |       19 |        0 |    100% |           |
 | src/canopy/hare/dependencies.py                              |        7 |        0 |    100% |           |
 | src/canopy/hare/errors.py                                    |        2 |        2 |      0% |      9-12 |
@@ -168,7 +168,7 @@
 | src/canopy/jobs/api/v1/health.py                             |        3 |        0 |    100% |           |
 | src/canopy/jobs/api/v1/jobs.py                               |       12 |        0 |    100% |           |
 | src/canopy/jobs/api/v1/router.py                             |        6 |        0 |    100% |           |
-| src/canopy/jobs/app.py                                       |       21 |        0 |    100% |           |
+| src/canopy/jobs/app.py                                       |       23 |        0 |    100% |           |
 | src/canopy/jobs/errors.py                                    |        8 |        0 |    100% |           |
 | src/canopy/jobs/gateway.py                                   |       62 |        9 |     85% |42-47, 53-54, 63 |
 | src/canopy/jobs/runtime.py                                   |        4 |        0 |    100% |           |
@@ -183,7 +183,7 @@
 | src/canopy/magpie/api/v1/debug.py                            |       20 |        0 |    100% |           |
 | src/canopy/magpie/api/v1/health.py                           |        9 |        1 |     89% |        15 |
 | src/canopy/magpie/api/v1/router.py                           |       10 |        0 |    100% |           |
-| src/canopy/magpie/app.py                                     |       17 |        0 |    100% |           |
+| src/canopy/magpie/app.py                                     |       19 |        0 |    100% |           |
 | src/canopy/magpie/data/\_\_init\_\_.py                       |        0 |        0 |    100% |           |
 | src/canopy/magpie/data/models.py                             |       15 |        0 |    100% |           |
 | src/canopy/magpie/data/repositories.py                       |       52 |        3 |     94% |     92-97 |
@@ -196,7 +196,7 @@
 | src/canopy/magpie/schemas/health.py                          |        2 |        0 |    100% |           |
 | src/canopy/magpie/services/\_\_init\_\_.py                   |        0 |        0 |    100% |           |
 | src/canopy/magpie/services/config\_service.py                |       97 |        8 |     92% |49, 118-121, 124, 201-202 |
-| src/canopy/main.py                                           |      150 |        6 |     96% |     77-82 |
+| src/canopy/main.py                                           |      149 |        6 |     96% |     77-82 |
 | src/canopy/mole/\_\_init\_\_.py                              |        0 |        0 |    100% |           |
 | src/canopy/mole/adapters/\_\_init\_\_.py                     |        1 |        0 |    100% |           |
 | src/canopy/mole/adapters/appliance.py                        |      225 |       19 |     92% |43-44, 46, 49, 57-58, 90, 263, 307-310, 351, 358-359, 373-374, 385-386 |
@@ -210,7 +210,7 @@
 | src/canopy/mole/api/v1/metadata.py                           |       11 |        0 |    100% |           |
 | src/canopy/mole/api/v1/router.py                             |       12 |        0 |    100% |           |
 | src/canopy/mole/api/v1/search.py                             |       10 |        0 |    100% |           |
-| src/canopy/mole/app.py                                       |       27 |        0 |    100% |           |
+| src/canopy/mole/app.py                                       |       29 |        0 |    100% |           |
 | src/canopy/mole/config.py                                    |       12 |        0 |    100% |           |
 | src/canopy/mole/dependencies.py                              |        7 |        1 |     86% |        15 |
 | src/canopy/mole/gateway.py                                   |       33 |        6 |     82% |108-117, 122, 132-133, 138 |
@@ -234,7 +234,7 @@
 | src/canopy/raccoon/api/v1/health.py                          |       10 |        0 |    100% |           |
 | src/canopy/raccoon/api/v1/pvs.py                             |       17 |        0 |    100% |           |
 | src/canopy/raccoon/api/v1/router.py                          |       10 |        0 |    100% |           |
-| src/canopy/raccoon/app.py                                    |       36 |        1 |     97% |        46 |
+| src/canopy/raccoon/app.py                                    |       38 |        1 |     97% |        47 |
 | src/canopy/raccoon/cache/\_\_init\_\_.py                     |        0 |        0 |    100% |           |
 | src/canopy/raccoon/cache/flight.py                           |       32 |        0 |    100% |           |
 | src/canopy/raccoon/cache/keys.py                             |       11 |        0 |    100% |           |
@@ -258,7 +258,7 @@
 | src/canopy/squirrel/api/v1/router.py                         |       10 |        0 |    100% |           |
 | src/canopy/squirrel/api/v1/snapshots.py                      |       70 |        3 |     96% |142, 191, 200 |
 | src/canopy/squirrel/api/v1/tags.py                           |       89 |       14 |     84% |54-58, 72, 87, 98, 109, 145-147, 159-162 |
-| src/canopy/squirrel/app.py                                   |       24 |        0 |    100% |           |
+| src/canopy/squirrel/app.py                                   |       26 |        0 |    100% |           |
 | src/canopy/squirrel/config.py                                |       29 |        0 |    100% |           |
 | src/canopy/squirrel/data/\_\_init\_\_.py                     |        0 |        0 |    100% |           |
 | src/canopy/squirrel/data/models.py                           |       64 |        0 |    100% |           |
@@ -268,7 +268,7 @@
 | src/canopy/squirrel/gateway.py                               |       12 |        0 |    100% |           |
 | src/canopy/squirrel/pv\_cache/\_\_init\_\_.py                |        4 |        0 |    100% |           |
 | src/canopy/squirrel/pv\_cache/keys.py                        |       46 |        0 |    100% |           |
-| src/canopy/squirrel/pv\_cache/monitor.py                     |      260 |       25 |     90% |57-59, 64, 111, 156-157, 220-221, 237, 259-263, 276, 305-306, 325, 349-350, 372, 376, 414-415 |
+| src/canopy/squirrel/pv\_cache/monitor.py                     |      260 |       27 |     90% |57-59, 64, 111, 156-157, 220-221, 237, 259-263, 276, 305-306, 325, 349-350, 371-376, 414-415 |
 | src/canopy/squirrel/pv\_cache/reader.py                      |       64 |        2 |     97% |     81-82 |
 | src/canopy/squirrel/restore\_hooks/\_\_init\_\_.py           |        4 |        0 |    100% |           |
 | src/canopy/squirrel/restore\_hooks/base.py                   |        7 |        0 |    100% |           |
@@ -297,7 +297,7 @@
 | src/canopy/vole/api/v1/health.py                             |       14 |        0 |    100% |           |
 | src/canopy/vole/api/v1/pvs.py                                |       50 |        3 |     94% |43, 46, 96 |
 | src/canopy/vole/api/v1/router.py                             |        8 |        0 |    100% |           |
-| src/canopy/vole/app.py                                       |       58 |        0 |    100% |           |
+| src/canopy/vole/app.py                                       |       60 |        0 |    100% |           |
 | src/canopy/vole/buffer/\_\_init\_\_.py                       |        0 |        0 |    100% |           |
 | src/canopy/vole/buffer/ring.py                               |      169 |        2 |     99% |  130, 158 |
 | src/canopy/vole/buffer/store.py                              |      101 |        2 |     98% |   88, 106 |
@@ -316,7 +316,7 @@
 | src/canopy/vole/services/hare\_ingest.py                     |      135 |        9 |     93% |60-61, 68, 97, 127, 191, 236-239 |
 | src/canopy/vole/services/notifier.py                         |       35 |        2 |     94% |     33-34 |
 | src/canopy/worker.py                                         |       47 |        1 |     98% |        34 |
-| **TOTAL**                                                    | **12839** |  **758** | **94%** |           |
+| **TOTAL**                                                    | **12860** |  **762** | **94%** |           |
 
 
 ## Setup coverage badge
