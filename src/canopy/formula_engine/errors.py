@@ -25,6 +25,7 @@ class FormulaUnsafeError(FormulaEngineError):
 
 
 INPUT_MISSING_PREFIX = "PVs not available: "
+NO_NUMBER_PREFIX = "PVs without a number: "
 
 
 class FormulaInputMissing(FormulaEngineError):
@@ -36,9 +37,11 @@ class FormulaInputMissing(FormulaEngineError):
         """The error naming every input the formula cannot read, in the one wording.
 
         Every evaluator raises through here, so a client sees one sentence for
-        the one code it retries on, whether an input has no sample yet or its
+        an input that is not there, whether it has no sample yet or its
         connection is down right now; ``FormulaInputOutage`` keeps the class
-        distinction for the subscription manager, never a second wording.
+        distinction for the subscription manager, never a second wording. Only
+        ``FormulaInputUnusable`` (an input that is there, with a value that is
+        no number) has a wording of its own.
         """
         return cls(f"{INPUT_MISSING_PREFIX}{list(pvs)}")
 
@@ -52,6 +55,24 @@ class FormulaInputOutage(FormulaInputMissing):
     subscription forwards it at once instead of waiting out the input-wait
     silence, since the outage is already a fact rather than a value on its way.
     """
+
+
+class FormulaInputUnusable(FormulaInputMissing):
+    """An input is connected, but its value is no number the formula can use.
+
+    Its sample is NaN, infinite, empty or (for a member of a vector token)
+    text or an array, where the expression needs a number. The cause is the
+    live value, not the formula: the next sample may be a number again. So it
+    shares ``FormulaInputMissing``'s code and is retryable on the wire; like an
+    outage it is a fact, and a live subscription forwards it at once.
+
+    Its wording is its own ("PVs without a number"), so a reader can tell a
+    channel that is there with a bad value from one that is not there.
+    """
+
+    @classmethod
+    def for_pvs(cls, pvs: Iterable[str]) -> Self:
+        return cls(f"{NO_NUMBER_PREFIX}{list(pvs)}")
 
 
 class FormulaTypeError(FormulaEngineError):

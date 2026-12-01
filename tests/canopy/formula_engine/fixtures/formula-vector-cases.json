@@ -1,0 +1,3332 @@
+{
+  "about": "Formulas over many channels: vector tokens, severity() and connected(). One table for every evaluator of the formula language. A channel is {value, severity 0-3}; with \"down\" its connection is lost (a value given is stale and must not be read); a channel not listed has no sample. \"nonFinite\" is a number that JSON cannot hold: nan, inf or -inf. A channel listed with value null has an empty sample: it is there, without a number. The detail of input_missing says \"PVs not available\" for inputs with no sample or a lost connection, else \"PVs without a number\". Expect a value with the result's severity and vectorInputs (null: no such key), or an error class: input_missing, type_error, parse_error, invalid_spec. missingListed sets the cap on listed members (default 20), maxVectorInputs the most members the vector tokens may name (default 1000). A value may be an array: a sample that is not one number.",
+  "cases": [
+    {
+      "name": "reduction: max({*})",
+      "expression": "max({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 4.0,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "reduction: min({*})",
+      "expression": "min({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1.0,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "reduction: sum({*})",
+      "expression": "sum({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 7.0,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "reduction: mean({*})",
+      "expression": "mean({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 2.3333333333333335,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "reduction: count({*})",
+      "expression": "count({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 3,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "reduction: count_nonzero({*} == 2)",
+      "expression": "count_nonzero({*} == 2)",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "reduction: count_nonzero({*} >= 2)",
+      "expression": "count_nonzero({*} >= 2)",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 2,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "reduction: max(severity({*}))",
+      "expression": "max(severity({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "reduction: count_nonzero(severity({*}) >= 1)",
+      "expression": "count_nonzero(severity({*}) >= 1)",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "reduction: sum(connected({*}))",
+      "expression": "sum(connected({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 3,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "reduction: min(connected({*}))",
+      "expression": "min(connected({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "reduction: max({*}) - min({*})",
+      "expression": "max({*}) - min({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 3.0,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "a plain token beside a vector",
+      "expression": "count_nonzero({g.*} < {limit})",
+      "bindings": {
+        "g.0": "DEV:A",
+        "g.1": "DEV:B",
+        "limit": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 2,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 2,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "a status function on one channel has no vector summary",
+      "expression": "severity({0}) + {1} + {2}",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 6.0,
+      "severity": "MINOR",
+      "vectorInputs": null
+    },
+    {
+      "name": "groups reduce separately",
+      "expression": "sum({g.*}) * 10 + sum({h.*})",
+      "bindings": {
+        "g.0": "DEV:A",
+        "g.1": "DEV:B",
+        "h.0": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 34.0,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "two groups pair by sorted key",
+      "expression": "max(abs({s.*} - {r.*}))",
+      "bindings": {
+        "r.2": "R:2",
+        "s.1": "S:1",
+        "r.1": "R:1",
+        "s.2": "S:2"
+      },
+      "channels": {
+        "S:1": {
+          "value": 10.0,
+          "severity": 0
+        },
+        "S:2": {
+          "value": 20.0,
+          "severity": 0
+        },
+        "R:1": {
+          "value": 9.0,
+          "severity": 0
+        },
+        "R:2": {
+          "value": 23.0,
+          "severity": 0
+        }
+      },
+      "value": 3.0,
+      "severity": "NO_ALARM",
+      "vectorInputs": {
+        "count": 4,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "members are ordered by key as text",
+      "expression": "sum(({a.*} - {b.*}) * ({a.*} - {b.*}))",
+      "bindings": {
+        "a.10": "P:1",
+        "a.2": "P:2",
+        "b.10": "Q:1",
+        "b.2": "Q:2"
+      },
+      "channels": {
+        "P:1": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "P:2": {
+          "value": 2.0,
+          "severity": 0
+        },
+        "Q:1": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "Q:2": {
+          "value": 2.0,
+          "severity": 0
+        }
+      },
+      "value": 0.0,
+      "severity": "NO_ALARM",
+      "vectorInputs": {
+        "count": 4,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "an unreduced vector is a type error",
+      "expression": "{*} + 1",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "type_error"
+    },
+    {
+      "name": "a one-member vector still needs a reduction",
+      "expression": "{*} + 1",
+      "bindings": {
+        "0": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        }
+      },
+      "error": "type_error"
+    },
+    {
+      "name": "bool and integer members are numbers",
+      "expression": "sum({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": true,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 0,
+          "severity": 0
+        }
+      },
+      "value": 3.0,
+      "severity": "NO_ALARM",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "a nested group is inside its parent group",
+      "expression": "sum({f.g.*}) * 100 + sum({f.*})",
+      "bindings": {
+        "f.g.0": "DEV:A",
+        "f.g.1": "DEV:B",
+        "f.h.0": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 307.0,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member down: max(severity({*}))",
+      "expression": "max(severity({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 3,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member down: count_nonzero(severity({*}) == 3)",
+      "expression": "count_nonzero(severity({*}) == 3)",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member down: sum(connected({*}))",
+      "expression": "sum(connected({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 2,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member down: min(connected({*}))",
+      "expression": "min(connected({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member down: max(connected({*}))",
+      "expression": "max(connected({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member down: count({*})",
+      "expression": "count({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 3,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member down: nanmax({*})",
+      "expression": "nanmax({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 4.0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member down: nanmin({*})",
+      "expression": "nanmin({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1.0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member down: nansum({*})",
+      "expression": "nansum({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 5.0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member down: count_nonzero({*} == 4) names it",
+      "expression": "count_nonzero({*} == 4)",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "one member down: max({*}) names it",
+      "expression": "max({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "one member down: min({*}) names it",
+      "expression": "min({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "one member down: sum({*}) names it",
+      "expression": "sum({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "one member down: mean({*}) names it",
+      "expression": "mean({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "one member no sample: max(severity({*}))",
+      "expression": "max(severity({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 3,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member no sample: count_nonzero(severity({*}) == 3)",
+      "expression": "count_nonzero(severity({*}) == 3)",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member no sample: sum(connected({*}))",
+      "expression": "sum(connected({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 2,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member no sample: min(connected({*}))",
+      "expression": "min(connected({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member no sample: max(connected({*}))",
+      "expression": "max(connected({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member no sample: count({*})",
+      "expression": "count({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 3,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member no sample: nanmax({*})",
+      "expression": "nanmax({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 4.0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member no sample: nanmin({*})",
+      "expression": "nanmin({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1.0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member no sample: nansum({*})",
+      "expression": "nansum({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 5.0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one member no sample: count_nonzero({*} == 4) names it",
+      "expression": "count_nonzero({*} == 4)",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "one member no sample: max({*}) names it",
+      "expression": "max({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "one member no sample: min({*}) names it",
+      "expression": "min({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "one member no sample: sum({*}) names it",
+      "expression": "sum({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "one member no sample: mean({*}) names it",
+      "expression": "mean({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "a comparison with a member without a value names it",
+      "expression": "max({*}) > 3",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true,
+          "value": 1000.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "a member whose own value is nan fails a value reduction and is named",
+      "expression": "max({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "nonFinite": "nan",
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs without a number: ['DEV:B']"
+    },
+    {
+      "name": "an infinite member makes the result infinite and is named",
+      "expression": "max({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "nonFinite": "inf",
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs without a number: ['DEV:B']"
+    },
+    {
+      "name": "the list of members without a value is capped",
+      "expression": "sum(connected({*}))",
+      "bindings": {
+        "00": "DEV:00",
+        "01": "DEV:01",
+        "02": "DEV:02",
+        "03": "DEV:03",
+        "04": "DEV:04",
+        "05": "DEV:05",
+        "06": "DEV:06",
+        "07": "DEV:07",
+        "08": "DEV:08",
+        "09": "DEV:09",
+        "10": "DEV:10",
+        "11": "DEV:11",
+        "12": "DEV:12",
+        "13": "DEV:13",
+        "14": "DEV:14",
+        "15": "DEV:15",
+        "16": "DEV:16",
+        "17": "DEV:17",
+        "18": "DEV:18",
+        "19": "DEV:19",
+        "20": "DEV:20",
+        "21": "DEV:21",
+        "22": "DEV:22",
+        "23": "DEV:23",
+        "24": "DEV:24",
+        "25": "DEV:25",
+        "26": "DEV:26",
+        "27": "DEV:27",
+        "28": "DEV:28",
+        "29": "DEV:29"
+      },
+      "channels": {
+        "DEV:00": {
+          "down": true
+        },
+        "DEV:01": {
+          "down": true
+        },
+        "DEV:02": {
+          "down": true
+        },
+        "DEV:03": {
+          "down": true
+        },
+        "DEV:04": {
+          "down": true
+        },
+        "DEV:05": {
+          "down": true
+        },
+        "DEV:06": {
+          "down": true
+        },
+        "DEV:07": {
+          "down": true
+        },
+        "DEV:08": {
+          "down": true
+        },
+        "DEV:09": {
+          "down": true
+        },
+        "DEV:10": {
+          "down": true
+        },
+        "DEV:11": {
+          "down": true
+        },
+        "DEV:12": {
+          "down": true
+        },
+        "DEV:13": {
+          "down": true
+        },
+        "DEV:14": {
+          "down": true
+        },
+        "DEV:15": {
+          "down": true
+        },
+        "DEV:16": {
+          "down": true
+        },
+        "DEV:17": {
+          "down": true
+        },
+        "DEV:18": {
+          "down": true
+        },
+        "DEV:19": {
+          "down": true
+        },
+        "DEV:20": {
+          "down": true
+        },
+        "DEV:21": {
+          "down": true
+        },
+        "DEV:22": {
+          "down": true
+        },
+        "DEV:23": {
+          "down": true
+        },
+        "DEV:24": {
+          "down": true
+        },
+        "DEV:25": {
+          "down": true
+        },
+        "DEV:26": {
+          "down": true
+        },
+        "DEV:27": {
+          "down": true
+        },
+        "DEV:28": {
+          "down": true
+        },
+        "DEV:29": {
+          "down": true
+        }
+      },
+      "missingListed": 4,
+      "value": 0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 30,
+        "missing": [
+          "DEV:00",
+          "DEV:01",
+          "DEV:02",
+          "DEV:03"
+        ],
+        "more": 26
+      }
+    },
+    {
+      "name": "the error of a value reduction is capped too",
+      "expression": "max({*})",
+      "bindings": {
+        "00": "DEV:00",
+        "01": "DEV:01",
+        "02": "DEV:02",
+        "03": "DEV:03",
+        "04": "DEV:04",
+        "05": "DEV:05",
+        "06": "DEV:06",
+        "07": "DEV:07",
+        "08": "DEV:08",
+        "09": "DEV:09",
+        "10": "DEV:10",
+        "11": "DEV:11",
+        "12": "DEV:12",
+        "13": "DEV:13",
+        "14": "DEV:14",
+        "15": "DEV:15",
+        "16": "DEV:16",
+        "17": "DEV:17",
+        "18": "DEV:18",
+        "19": "DEV:19",
+        "20": "DEV:20",
+        "21": "DEV:21",
+        "22": "DEV:22",
+        "23": "DEV:23",
+        "24": "DEV:24",
+        "25": "DEV:25",
+        "26": "DEV:26",
+        "27": "DEV:27",
+        "28": "DEV:28",
+        "29": "DEV:29"
+      },
+      "channels": {
+        "DEV:00": {
+          "down": true
+        },
+        "DEV:01": {
+          "down": true
+        },
+        "DEV:02": {
+          "down": true
+        },
+        "DEV:03": {
+          "down": true
+        },
+        "DEV:04": {
+          "down": true
+        },
+        "DEV:05": {
+          "down": true
+        },
+        "DEV:06": {
+          "down": true
+        },
+        "DEV:07": {
+          "down": true
+        },
+        "DEV:08": {
+          "down": true
+        },
+        "DEV:09": {
+          "down": true
+        },
+        "DEV:10": {
+          "down": true
+        },
+        "DEV:11": {
+          "down": true
+        },
+        "DEV:12": {
+          "down": true
+        },
+        "DEV:13": {
+          "down": true
+        },
+        "DEV:14": {
+          "down": true
+        },
+        "DEV:15": {
+          "down": true
+        },
+        "DEV:16": {
+          "down": true
+        },
+        "DEV:17": {
+          "down": true
+        },
+        "DEV:18": {
+          "down": true
+        },
+        "DEV:19": {
+          "down": true
+        },
+        "DEV:20": {
+          "down": true
+        },
+        "DEV:21": {
+          "down": true
+        },
+        "DEV:22": {
+          "down": true
+        },
+        "DEV:23": {
+          "down": true
+        },
+        "DEV:24": {
+          "down": true
+        },
+        "DEV:25": {
+          "down": true
+        },
+        "DEV:26": {
+          "down": true
+        },
+        "DEV:27": {
+          "down": true
+        },
+        "DEV:28": {
+          "down": true
+        },
+        "DEV:29": {
+          "down": true
+        }
+      },
+      "missingListed": 2,
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:00', 'DEV:01'] and 28 more"
+    },
+    {
+      "name": "all members down still answers",
+      "expression": "max(severity({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "down": true
+        },
+        "DEV:B": {
+          "down": true
+        },
+        "DEV:C": {
+          "down": true
+        }
+      },
+      "value": 3,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:A",
+          "DEV:B",
+          "DEV:C"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "a text member has no number",
+      "expression": "nansum({*}) + 100 * sum(connected({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": "fault",
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 305.0,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "severity and connected of a live channel",
+      "expression": "severity({a}) * 10 + connected({a})",
+      "bindings": {
+        "a": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 7.0,
+          "severity": 2
+        }
+      },
+      "value": 21,
+      "severity": "MAJOR",
+      "vectorInputs": null
+    },
+    {
+      "name": "a channel read only for status does not fail when down",
+      "expression": "severity({a}) * 10 + connected({a})",
+      "bindings": {
+        "a": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "down": true,
+          "value": 7.0,
+          "severity": 0
+        }
+      },
+      "value": 30,
+      "severity": "INVALID",
+      "vectorInputs": null
+    },
+    {
+      "name": "a channel read only for status does not fail without a sample",
+      "expression": "connected({a})",
+      "bindings": {
+        "a": "DEV:A"
+      },
+      "channels": {},
+      "value": 0,
+      "severity": "INVALID",
+      "vectorInputs": null
+    },
+    {
+      "name": "a value read keeps the error when down",
+      "expression": "severity({a}) + {a}",
+      "bindings": {
+        "a": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "down": true,
+          "value": 7.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing"
+    },
+    {
+      "name": "a value read keeps the error without a sample",
+      "expression": "severity({a}) + {a}",
+      "bindings": {
+        "a": "DEV:A"
+      },
+      "channels": {},
+      "error": "input_missing"
+    },
+    {
+      "name": "a value token beside a vector keeps the error",
+      "expression": "count_nonzero({g.*} < {limit})",
+      "bindings": {
+        "g.0": "DEV:A",
+        "g.1": "DEV:B",
+        "limit": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "down": true
+        }
+      },
+      "error": "input_missing"
+    },
+    {
+      "name": "a plain formula still fails on a missing input",
+      "expression": "{a} + {b}",
+      "bindings": {
+        "a": "DEV:A",
+        "b": "DEV:B"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing"
+    },
+    {
+      "name": "a ladder on one channel's severity 0",
+      "expression": "0 if (severity({0}) >= 2) else (1 if (severity({0}) == 1) else (-1))",
+      "bindings": {
+        "0": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        }
+      },
+      "value": -1,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "a ladder on one channel's severity 1",
+      "expression": "0 if (severity({0}) >= 2) else (1 if (severity({0}) == 1) else (-1))",
+      "bindings": {
+        "0": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 1
+        }
+      },
+      "value": 1,
+      "severity": "MINOR",
+      "vectorInputs": null
+    },
+    {
+      "name": "a ladder on one channel's severity 2",
+      "expression": "0 if (severity({0}) >= 2) else (1 if (severity({0}) == 1) else (-1))",
+      "bindings": {
+        "0": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 2
+        }
+      },
+      "value": 0,
+      "severity": "MAJOR",
+      "vectorInputs": null
+    },
+    {
+      "name": "a ladder on one channel's severity 3",
+      "expression": "0 if (severity({0}) >= 2) else (1 if (severity({0}) == 1) else (-1))",
+      "bindings": {
+        "0": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 3
+        }
+      },
+      "value": 0,
+      "severity": "INVALID",
+      "vectorInputs": null
+    },
+    {
+      "name": "a ladder on a disconnected channel takes the worst arm",
+      "expression": "0 if (severity({0}) >= 2) else (1 if (severity({0}) == 1) else (-1))",
+      "bindings": {
+        "0": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "down": true
+        }
+      },
+      "value": 0,
+      "severity": "INVALID",
+      "vectorInputs": null
+    },
+    {
+      "name": "a ladder over a roll-up inlined under its formula name",
+      "expression": "0 if ((max(severity({worst.*}))) >= 2) else (1 if ((max(severity({worst.*}))) == 1 and {2} > 0) else (-1))",
+      "bindings": {
+        "worst.0": "DEV:A",
+        "worst.1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 2,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "the same ladder with one member down",
+      "expression": "0 if ((max(severity({worst.*}))) >= 2) else (1 if ((max(severity({worst.*}))) == 1 and {2} > 0) else (-1))",
+      "bindings": {
+        "worst.0": "DEV:A",
+        "worst.1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "down": true
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 2,
+        "missing": [
+          "DEV:A"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "a status function takes exactly one token: severity({a} + 1)",
+      "expression": "severity({a} + 1)",
+      "bindings": {
+        "a": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        }
+      },
+      "error": "parse_error"
+    },
+    {
+      "name": "a status function takes exactly one token: severity(1) + {a}",
+      "expression": "severity(1) + {a}",
+      "bindings": {
+        "a": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        }
+      },
+      "error": "parse_error"
+    },
+    {
+      "name": "a status function takes exactly one token: connected({a}, {a})",
+      "expression": "connected({a}, {a})",
+      "bindings": {
+        "a": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        }
+      },
+      "error": "parse_error"
+    },
+    {
+      "name": "a status function takes exactly one token: severity() + {a}",
+      "expression": "severity() + {a}",
+      "bindings": {
+        "a": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        }
+      },
+      "error": "parse_error"
+    },
+    {
+      "name": "a status function takes exactly one token: severity(max({a}))",
+      "expression": "severity(max({a}))",
+      "bindings": {
+        "a": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        }
+      },
+      "error": "parse_error"
+    },
+    {
+      "name": "a group without members is refused",
+      "expression": "max({g.*}) + {a}",
+      "bindings": {
+        "a": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        }
+      },
+      "error": "parse_error"
+    },
+    {
+      "name": "a binding named like a vector token stays plain",
+      "expression": "{x.*} + 1",
+      "bindings": {
+        "x.*": "DEV:A"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        }
+      },
+      "value": 2.0,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "an array member has no number, its own severity and is connected",
+      "expression": "nansum({*}) + 100 * sum(connected({*})) + 1000 * max(severity({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": [
+            1.0,
+            2.0
+          ],
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1305.0,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "an array member fails a value reduction and is named",
+      "expression": "max({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": [
+            1.0,
+            2.0
+          ],
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs without a number: ['DEV:B']"
+    },
+    {
+      "name": "an array read as a plain value is a type error",
+      "expression": "severity({a}) + {a}",
+      "bindings": {
+        "a": "DEV:B"
+      },
+      "channels": {
+        "DEV:B": {
+          "value": [
+            1.0,
+            2.0
+          ],
+          "severity": 1
+        }
+      },
+      "error": "type_error"
+    },
+    {
+      "name": "numeric text of a member is not a number",
+      "expression": "sum({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": "5",
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs without a number: ['DEV:B']"
+    },
+    {
+      "name": "numeric text is left out by a nan reduction",
+      "expression": "nansum({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": "5",
+          "severity": 2
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 5.0,
+      "severity": "MAJOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "empty text has no number",
+      "expression": "nansum({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": "",
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 5.0,
+      "severity": "NO_ALARM",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "ptp: largest minus smallest",
+      "expression": "ptp({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 3.0,
+      "severity": "NO_ALARM",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "var: population variance",
+      "expression": "var({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1.5555555555555556,
+      "severity": "NO_ALARM",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "std: population standard deviation",
+      "expression": "std({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 1.247219128924647,
+      "severity": "NO_ALARM",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "clip: each member into a range",
+      "expression": "sum(clip({*}, 2, 3))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 7.0,
+      "severity": "NO_ALARM",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "std over a member without a value names it",
+      "expression": "std({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "more members than the cap is refused",
+      "expression": "sum({*})",
+      "bindings": {
+        "0": "DEV:0",
+        "1": "DEV:1",
+        "2": "DEV:2",
+        "3": "DEV:3",
+        "4": "DEV:4",
+        "5": "DEV:5"
+      },
+      "channels": {
+        "DEV:0": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:1": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:2": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:3": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:4": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:5": {
+          "value": 1.0,
+          "severity": 0
+        }
+      },
+      "maxVectorInputs": 5,
+      "error": "invalid_spec"
+    },
+    {
+      "name": "as many members as the cap evaluates",
+      "expression": "sum({*})",
+      "bindings": {
+        "0": "DEV:0",
+        "1": "DEV:1",
+        "2": "DEV:2",
+        "3": "DEV:3",
+        "4": "DEV:4"
+      },
+      "channels": {
+        "DEV:0": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:1": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:2": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:3": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:4": {
+          "value": 1.0,
+          "severity": 0
+        }
+      },
+      "maxVectorInputs": 5,
+      "value": 5.0,
+      "severity": "NO_ALARM",
+      "vectorInputs": {
+        "count": 5,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "the cap does not count plain tokens",
+      "expression": "{0} + {1} + {2}",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "maxVectorInputs": 1,
+      "value": 7.0,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "a nan member is left out by a nan reduction, with its own severity",
+      "expression": "nansum({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "nonFinite": "nan",
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 5.0,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "a nan member does not disturb severity() and count()",
+      "expression": "max(severity({*})) * 10 + count({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "nonFinite": "nan",
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 13,
+      "severity": "MINOR",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "a member at minus infinity leaves max finite",
+      "expression": "max({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "nonFinite": "-inf",
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 4.0,
+      "severity": "NO_ALARM",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "a plain token that is nan beside a vector is named",
+      "expression": "sum({g.*}) + {limit}",
+      "bindings": {
+        "g.0": "DEV:A",
+        "g.1": "DEV:B",
+        "limit": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "nonFinite": "nan",
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs without a number: ['DEV:C']"
+    },
+    {
+      "name": "a result that is not finite from finite inputs is a type error",
+      "expression": "log(min({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 0.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "type_error"
+    },
+    {
+      "name": "a member without a number and an unguarded use: named before the evaluation",
+      "expression": "{*} + 1",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "a guarded and an unguarded token: only the unguarded one is checked",
+      "expression": "nansum({a.*}) + count_nonzero({b.*} > 0)",
+      "bindings": {
+        "a.0": "DEV:A",
+        "a.1": "DEV:B",
+        "b.0": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 2.0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "a function of one number keeps a nan reduction guarded",
+      "expression": "nanmax(abs(0 - {*}) * 2)",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 8.0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "a comparison inside a nan reduction is not guarded",
+      "expression": "nansum({*} > 2)",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "a text member fails a value reduction and is named",
+      "expression": "max({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": "fault",
+          "severity": 1
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs without a number: ['DEV:B']"
+    },
+    {
+      "name": "a conditional around a nan reduction leaves it guarded",
+      "expression": "nansum({*}) if count({*}) > 0 else 0",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 5.0,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "a vector token as a branch of a conditional is not guarded",
+      "expression": "nansum({*} if 1 else {*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "a power is not guarded",
+      "expression": "nansum({*} ** 2)",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "down": true
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "where() and clip() are not guarded",
+      "expression": "nansum(where({a.*} > 0, 1, 0)) + nanmax(clip({b.*}, 0, 1))",
+      "bindings": {
+        "a.0": "DEV:A",
+        "a.1": "DEV:B",
+        "b.0": "DEV:C",
+        "b.1": "DEV:D"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B', 'DEV:D']"
+    },
+    {
+      "name": "the unguarded use is found whatever the values",
+      "expression": "({t} + 1) * max({g.*})",
+      "bindings": {
+        "t": "DEV:A",
+        "g.0": "DEV:B",
+        "g.1": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": "text",
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:B']"
+    },
+    {
+      "name": "a plain token with an empty sample is named",
+      "expression": "{x} + max(severity({*}))",
+      "bindings": {
+        "x": "DEV:X",
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 2.0,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        },
+        "DEV:X": {
+          "value": null,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs without a number: ['DEV:X']"
+    },
+    {
+      "name": "a member with an empty sample fails a value reduction: without a number",
+      "expression": "max({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": null,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs without a number: ['DEV:B']"
+    },
+    {
+      "name": "members not available and members without a number: the not available ones are named",
+      "expression": "max({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": "fault",
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:C']"
+    },
+    {
+      "name": "a member with an empty sample: connected, severity invalid, named among the missing",
+      "expression": "sum(connected({*})) * 10 + max(severity({*}))",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": null,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": 4.0,
+          "severity": 0
+        }
+      },
+      "value": 33,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:B"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "nanmax with no member sampled does not answer",
+      "expression": "nanmax({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {},
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:A', 'DEV:B', 'DEV:C']"
+    },
+    {
+      "name": "nanmin with every sample empty does not answer",
+      "expression": "nanmin({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": null,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": null,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": null,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs without a number: ['DEV:A', 'DEV:B', 'DEV:C']"
+    },
+    {
+      "name": "nanmean with every member down does not answer",
+      "expression": "nanmean({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "down": true
+        },
+        "DEV:B": {
+          "down": true
+        },
+        "DEV:C": {
+          "down": true
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:A', 'DEV:B', 'DEV:C']"
+    },
+    {
+      "name": "nansum with no member sampled does not answer",
+      "expression": "nansum({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {},
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:A', 'DEV:B', 'DEV:C']"
+    },
+    {
+      "name": "nansum with every sample empty does not answer",
+      "expression": "nansum({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": null,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": null,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": null,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs without a number: ['DEV:A', 'DEV:B', 'DEV:C']"
+    },
+    {
+      "name": "a comparison of nanmax with nothing known does not read false",
+      "expression": "nanmax({*}) > 5",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {},
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:A', 'DEV:B', 'DEV:C']"
+    },
+    {
+      "name": "a conditional on nanmax with nothing known does not take a branch",
+      "expression": "1 if nanmax({*}) > 5 else 0",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": null,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": null,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": null,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs without a number: ['DEV:A', 'DEV:B', 'DEV:C']"
+    },
+    {
+      "name": "a nan reduction in a branch of a conditional with nothing known does not answer",
+      "expression": "nansum({*}) if count({*}) > 0 else 0",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {},
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:A', 'DEV:B', 'DEV:C']"
+    },
+    {
+      "name": "some members absent, the others empty: the absent ones are named",
+      "expression": "nanmax({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:B": {
+          "value": null,
+          "severity": 0
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:A', 'DEV:C']"
+    },
+    {
+      "name": "the members of a nan reduction with nothing known are named up to the cap",
+      "expression": "nanmax({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {},
+      "missingListed": 2,
+      "error": "input_missing",
+      "detail": "PVs not available: ['DEV:A', 'DEV:B'] and 1 more"
+    },
+    {
+      "name": "count with no member sampled still answers with the number of members",
+      "expression": "count({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {},
+      "value": 3,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:A",
+          "DEV:B",
+          "DEV:C"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "count with every sample empty still answers with the number of members",
+      "expression": "count({*})",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": null,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": null,
+          "severity": 0
+        },
+        "DEV:C": {
+          "value": null,
+          "severity": 0
+        }
+      },
+      "value": 3,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:A",
+          "DEV:B",
+          "DEV:C"
+        ],
+        "more": 0
+      }
+    },
+    {
+      "name": "one usable member is enough for a nan reduction",
+      "expression": "nanmax({*}) > 5",
+      "bindings": {
+        "0": "DEV:A",
+        "1": "DEV:B",
+        "2": "DEV:C"
+      },
+      "channels": {
+        "DEV:B": {
+          "value": 7.0,
+          "severity": 0
+        }
+      },
+      "value": true,
+      "severity": "INVALID",
+      "vectorInputs": {
+        "count": 3,
+        "missing": [
+          "DEV:A",
+          "DEV:C"
+        ],
+        "more": 0
+      }
+    }
+  ]
+}
