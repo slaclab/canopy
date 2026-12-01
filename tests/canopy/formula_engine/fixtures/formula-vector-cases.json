@@ -1,5 +1,5 @@
 {
-  "about": "Formulas over many channels: vector tokens, severity() and connected(). One table for every evaluator of the formula language. A channel is {value, severity 0-3}; with \"down\" its connection is lost (a value given is stale and must not be read); a channel not listed has no sample. \"nonFinite\" is a number that JSON cannot hold: nan, inf or -inf. A channel listed with value null has an empty sample: it is there, without a number. The detail of input_missing says \"PVs not available\" for inputs with no sample or a lost connection, else \"PVs without a number\". Expect a value with the result's severity and vectorInputs (null: no such key), or an error class: input_missing, type_error, parse_error, invalid_spec. missingListed sets the cap on listed members (default 20), maxVectorInputs the most members the vector tokens may name (default 1000). A value may be an array: a sample that is not one number.",
+  "about": "Formulas over many channels: vector tokens, severity() and connected(); and label(), the enum string of a channel's value. One table for every evaluator of the formula language. A channel is {value, severity 0-3, labels: its enum strings when it has them}; with \"down\" its connection is lost (a value given is stale and must not be read); a channel not listed has no sample. \"nonFinite\" is a number that JSON cannot hold: nan, inf or -inf. A channel listed with value null has an empty sample: it is there, without a number. The detail of input_missing says \"PVs not available\" for inputs with no sample or a lost connection, else \"PVs without a number\". Expect a value with the result's severity and vectorInputs (null: no such key), or an error class: input_missing, type_error, parse_error, invalid_spec. missingListed sets the cap on listed members (default 20), maxVectorInputs the most members the vector tokens may name (default 1000). A value may be an array: a sample that is not one number.",
   "cases": [
     {
       "name": "reduction: max({*})",
@@ -2155,6 +2155,362 @@
       "vectorInputs": null
     },
     {
+      "name": "label(): the enum string of the value",
+      "expression": "label({v}) == 'Open'",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 2,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "label(): another string is not it",
+      "expression": "label({v}) == 'Open'",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 1,
+          "severity": 1,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "value": false,
+      "severity": "MINOR",
+      "vectorInputs": null
+    },
+    {
+      "name": "label(): a ladder on the enum string",
+      "expression": "0 if (label({v}) == 'Open') else (1 if (label({v}) == 'Moving') else (-1))",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 1,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "value": 1,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "label(): a value that is text already is its own label",
+      "expression": "label({v}) == 'Open'",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": "Open",
+          "severity": 0
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "label(): a value without an enum string has the empty label",
+      "expression": "label({v}) == ''",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 7,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "label(): a channel without enum strings has the empty label",
+      "expression": "label({v}) == ''",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 2,
+          "severity": 0
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "label(): reads the value, so a channel that is down fails the formula",
+      "expression": "label({v}) == 'Open'",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "down": true,
+          "value": 2,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "error": "input_missing"
+    },
+    {
+      "name": "label(): beside a roll-up",
+      "expression": "max(severity({g.*})) * 10 + (1 if label({v}) == 'Open' else 0)",
+      "bindings": {
+        "g.0": "DEV:A",
+        "g.1": "DEV:B",
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:A": {
+          "value": 1.0,
+          "severity": 0
+        },
+        "DEV:B": {
+          "value": 1.0,
+          "severity": 2
+        },
+        "DEV:V": {
+          "value": 2,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "value": 21,
+      "severity": "MAJOR",
+      "vectorInputs": {
+        "count": 2,
+        "missing": [],
+        "more": 0
+      }
+    },
+    {
+      "name": "label(): takes exactly one token",
+      "expression": "label({v} + 1) == 'Open'",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 2,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "error": "parse_error"
+    },
+    {
+      "name": "label(): not of a vector token",
+      "expression": "count_nonzero(label({*}) == 'Open')",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 2,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "error": "parse_error"
+    },
+    {
+      "name": "label(): a whole number written as a float indexes",
+      "expression": "label({v}) == 'Open'",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 2.0,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "label(): a fraction has the empty label",
+      "expression": "label({v}) == ''",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 1.5,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "label(): a negative index has the empty label",
+      "expression": "label({v}) == ''",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": -1,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "label(): a value that is not a number has the empty label",
+      "expression": "label({v}) == ''",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "nonFinite": "nan",
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "label(): an infinite value has the empty label",
+      "expression": "label({v}) == ''",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "nonFinite": "inf",
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "label(): a boolean is a flag, not an index",
+      "expression": "label({v}) == ''",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": true,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "label(): a formula may answer the string itself",
+      "expression": "label({v})",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 2,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Moving",
+            "Open"
+          ]
+        }
+      },
+      "value": "Open",
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
       "name": "an array member has no number, its own severity and is connected",
       "expression": "nansum({*}) + 100 * sum(connected({*})) + 1000 * max(severity({*}))",
       "bindings": {
@@ -2819,6 +3175,98 @@
       "detail": "PVs not available: ['DEV:B']"
     },
     {
+      "name": "text in quotes is literal: Fault!",
+      "expression": "label({v}) == 'Fault!'",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 1,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Fault!",
+            "A&&B",
+            "a || b",
+            "{x}"
+          ]
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "text in quotes is literal: A&&B",
+      "expression": "label({v}) == 'A&&B'",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 2,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Fault!",
+            "A&&B",
+            "a || b",
+            "{x}"
+          ]
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "text in quotes is literal: a || b",
+      "expression": "label({v}) == 'a || b'",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 3,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Fault!",
+            "A&&B",
+            "a || b",
+            "{x}"
+          ]
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
+      "name": "text in quotes is literal: {x}",
+      "expression": "label({v}) == '{x}'",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": 4,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Fault!",
+            "A&&B",
+            "a || b",
+            "{x}"
+          ]
+        }
+      },
+      "value": true,
+      "severity": "NO_ALARM",
+      "vectorInputs": null
+    },
+    {
       "name": "a text member fails a value reduction and is named",
       "expression": "max({*})",
       "bindings": {
@@ -2994,6 +3442,25 @@
       },
       "error": "input_missing",
       "detail": "PVs without a number: ['DEV:X']"
+    },
+    {
+      "name": "label() of an empty sample is named",
+      "expression": "label({v}) == 'Open'",
+      "bindings": {
+        "v": "DEV:V"
+      },
+      "channels": {
+        "DEV:V": {
+          "value": null,
+          "severity": 0,
+          "labels": [
+            "Closed",
+            "Open"
+          ]
+        }
+      },
+      "error": "input_missing",
+      "detail": "PVs without a number: ['DEV:V']"
     },
     {
       "name": "a member with an empty sample fails a value reduction: without a number",
