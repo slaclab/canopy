@@ -50,6 +50,19 @@ class PVCacheConfig(BaseModel):
         return self
 
 
+class SnapshotImportConfig(BaseModel):
+    """The admin-only ``POST /v1/_admin/snapshots/import`` endpoint.
+
+    Off by default: it writes historical snapshots straight to the database, so a
+    deployment opts in only while it has an import to run.
+    """
+
+    enabled: bool = False
+    # Largest NDJSON body one request may carry. The import client packs its batches
+    # under this; the reverse proxy in front of Canopy must allow at least as much.
+    max_batch_bytes: int = Field(64 * 1024 * 1024, ge=1)
+
+
 class SquirrelConfig(BaseSettings):
     """Squirrel's environment-sourced settings."""
 
@@ -84,6 +97,9 @@ class SquirrelConfig(BaseSettings):
 
     # Worker-side PV cache for cached snapshots (CANOPY_SQUIRREL__PV_CACHE__*).
     pv_cache: PVCacheConfig = PVCacheConfig()
+
+    # Admin snapshot import endpoint (CANOPY_SQUIRREL__SNAPSHOT_IMPORT__*).
+    snapshot_import: SnapshotImportConfig = SnapshotImportConfig()
 
     @property
     def restore_hooks_list(self) -> list[str]:

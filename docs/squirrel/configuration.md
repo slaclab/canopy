@@ -18,6 +18,8 @@ of them set.
 | `CANOPY_SQUIRREL__EPICS_CONCURRENCY` | int | `64` | Maximum EPICS reads (capture) or writes (restore) in flight at once. |
 | `CANOPY_SQUIRREL__EPICS_CHUNK_SIZE` | int | `500` | How many PVs are read or written between progress updates. |
 | `CANOPY_SQUIRREL__EPICS_TIMEOUT_S` | float | unset | Timeout for each read or write, in seconds. Unset uses the EPICS connector's own timeout (`CANOPY_EPICS__CA_TIMEOUT_S` or `CANOPY_EPICS__PVA_TIMEOUT_S`, 5 seconds by default). |
+| `CANOPY_SQUIRREL__SNAPSHOT_IMPORT__ENABLED` | bool | `false` | Turns on the admin-only snapshot import endpoint. While it is off, the endpoint answers 404. See [Import snapshots from NDJSON](../how_to/import_snapshots.md). Set it on the API; the worker doesn't read it. |
+| `CANOPY_SQUIRREL__SNAPSHOT_IMPORT__MAX_BATCH_BYTES` | int | `67108864` (64 MiB) | Largest request body the import endpoint accepts. A larger one is refused with a 413 and nothing from it is written. |
 | `CANOPY_SQUIRREL__RESTORE_HOOK` | string | `""` | **Retired.** The old single-hook setting. It is never applied; if it is set, the worker logs a warning at startup and the restore-hooks health check lists it under `warnings`. Use `RESTORE_HOOKS` instead. |
 
 ### Related settings
