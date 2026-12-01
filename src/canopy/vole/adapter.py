@@ -209,6 +209,10 @@ class VoleDataSource:
         """True while ``name``'s Hare connection is down, whether or not it has a ring yet."""
         return self._buffer.in_open_outage(strip_protocol_prefix(name))
 
+    async def read_latest_live(self, pv: str) -> Sample | None:
+        """The ring's latest sample as it is; a name without a ring is never provisioned from the archive."""
+        return await self._buffer.read_latest(strip_protocol_prefix(pv))
+
     async def read_latest(self, pv: str) -> Sample | None:
         # Latest-value reads (scalar/waveform inputs on subscribe_latest's size-1
         # rings) provision only a missing or empty ring, and never grow it: a

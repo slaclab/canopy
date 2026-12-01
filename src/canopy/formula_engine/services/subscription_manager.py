@@ -45,6 +45,7 @@ from canopy.formula_engine.errors import (
     TABLE_UPDATE_UNSUPPORTED_MESSAGE,
     TableLimit,
     FormulaInputOutage,
+    FormulaInputUnusable,
     TableUpdateUnsupported,
     SubscriptionLimitExceeded,
     is_retryable,
@@ -63,6 +64,9 @@ from canopy.formula_engine.services.formula_service import FormulaService
 _INPUT_RETRY_DELAY_S = 0.25
 # Codes retried at `_INPUT_RETRY_DELAY_S`; every other transient code backs off.
 _INPUT_WAIT_CODES = frozenset({ErrorCode.FORMULA_INPUT_MISSING, ErrorCode.PV_NOT_BUFFERED})
+# Shortest time between two evaluations of a formula with a vector token inside
+# its start window, and how often a held first result is looked at again.
+_VECTOR_STARTUP_SETTLE_S = 0.05
 # Ceiling of the push-mode backoff for the other transient codes (archiver, timeout, unhandled).
 _MAX_RETRY_DELAY_S = 5.0
 
@@ -195,6 +199,16 @@ class _SharedEval:
     waiting_since: float | None = None
     # Vole pin holder of a scalar/timeseries eval.
     holder: str | None = None
+    # Push mode: shortest time between two evaluations; 0 for none. Set for a
+    # formula with a vector token, whose many members would otherwise each
+    # start an evaluation.
+    settle_s: float = 0.0
+    # A formula with a vector token or a status function: its first result
+    # waits for its inputs (`SubscriptionManager._holds_first_result`).
+    # ``started_at`` is the manager's monotonic time when its loop began.
+    waits_for_inputs: bool = False
+    first_result_sent: bool = False
+    started_at: float = 0.0
     # Table evals: the resolved spec, the row store and the store version last sent.
     view: TableView | None = None
     store: TableStore | None = None
@@ -203,6 +217,15 @@ class _SharedEval:
 
 
 def _compute_key(spec: FormulaSpec, t0_ns: int, interval_ms: int) -> str:
+    """The key equal subscriptions share one evaluation under.
+
+    A scalar formula finds a binding by its key, never by its position, so its
+    bindings are ordered by key first: the same bindings written in another
+    order are the same formula. Other kinds keep the order as written (the
+    order of a table's bindings is the order of its inputs).
+    """
+    if spec.kind == "scalar":
+        spec = spec.model_copy(update={"bindings": dict(sorted(spec.bindings.items()))})
     raw = f"{spec.model_dump_json()}|{t0_ns}|{interval_ms}"
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
@@ -226,6 +249,9 @@ class SubscriptionManager:
         input_wait_notify_s: float = 1.0,
         table_port: TablePort | None = None,
         table_settings: TableSettings | None = None,
+        vector_interval_ms: int | None = None,
+        vector_start_window_ms: int | None = None,
+        monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
         """Wire the manager to the Formula Engine's formula service and Vole's change notifications.
 
@@ -245,6 +271,17 @@ class SubscriptionManager:
         self._min_interval_ms = min_interval_ms
         self._max_subscriptions_per_client = max_subscriptions_per_client
         self._input_wait_notify_s = input_wait_notify_s
+        self._vector_interval_ms = (
+            vector_interval_ms if vector_interval_ms is not None else formula_service.config.vector_interval_ms
+        )
+        window_ms = (
+            vector_start_window_ms
+            if vector_start_window_ms is not None
+            else formula_service.config.vector_start_window_ms
+        )
+        self._vector_start_window_s = window_ms / 1000.0
+        # The clock the start window is read from; a test passes its own.
+        self._monotonic = monotonic
         self._shared_evals: dict[str, _SharedEval] = {}
         self._client_subs: dict[str, dict[str, str]] = {}
         self._clock_ns = table_port.now_ns if table_port is not None else time.time_ns
@@ -341,6 +378,8 @@ class SubscriptionManager:
         # Floor the poll interval so a client can't request a CPU-pinning loop.
         if 0 < interval_ms < self._min_interval_ms:
             interval_ms = self._min_interval_ms
+        # Refuses a formula over the vector input cap before anything is touched.
+        interval_ms, settle_s, waits = self._vector_pacing(spec, interval_ms)
 
         existing = self._client_subs.get(client_id, {})
         if sub_id not in existing and len(existing) >= self._max_subscriptions_per_client:
@@ -361,7 +400,9 @@ class SubscriptionManager:
         # drop it by identity only once the replacement is attached: with
         # identical parameters both share one eval and carry the same ids.
         replaced = self._find_listener(client_id, sub_id)
-        shared, listener, joined = await self._attach(client_id, sub_id, send_fn, spec, t0_ns, interval_ms)
+        shared, listener, joined = await self._attach(
+            client_id, sub_id, send_fn, spec, t0_ns, interval_ms, settle_s=settle_s, waits_for_inputs=waits
+        )
         if replaced is not None:
             self._drop_listener(*replaced)
 
@@ -420,7 +461,16 @@ class SubscriptionManager:
         return None
 
     async def _attach(
-        self, client_id: str, sub_id: str, send_fn: SendFn, spec: FormulaSpec, t0_ns: int, interval_ms: int
+        self,
+        client_id: str,
+        sub_id: str,
+        send_fn: SendFn,
+        spec: FormulaSpec,
+        t0_ns: int,
+        interval_ms: int,
+        *,
+        settle_s: float = 0.0,
+        waits_for_inputs: bool = False,
     ) -> tuple[_SharedEval, _Listener, bool]:
         """Attach a new listener to the shared evaluation for these parameters, starting one if none is running.
 
@@ -439,6 +489,12 @@ class SubscriptionManager:
         interval_ms : int
             Poll interval in milliseconds, already floored (a table's is
             server-derived); ``0`` selects push mode.
+        settle_s : float
+            Shortest time between two evaluations in push mode, from
+            `_vector_pacing`; used only when a new eval is started.
+        waits_for_inputs : bool
+            Whether a new eval holds its first result while inputs are
+            pending, from `_vector_pacing`.
 
         Returns
         -------
@@ -462,7 +518,14 @@ class SubscriptionManager:
             self._join_shared(joined, listener)
             return joined, listener, True
 
-        shared = _SharedEval(key=key, spec=spec, t0_ns=t0_ns, interval_ms=interval_ms)
+        shared = _SharedEval(
+            key=key,
+            spec=spec,
+            t0_ns=t0_ns,
+            interval_ms=interval_ms,
+            settle_s=settle_s,
+            waits_for_inputs=waits_for_inputs,
+        )
         listener = self._new_listener(shared, client_id, sub_id, send_fn)
         shared.listeners.append(listener)
         try:
@@ -493,6 +556,38 @@ class SubscriptionManager:
         if spec.index == "grid" and spec.grid_dt_ns:
             return max(spec.grid_dt_ns // 1_000_000, poll)
         return poll
+
+    def _vector_pacing(self, spec: FormulaSpec, interval_ms: int) -> tuple[int, float, bool]:
+        """The poll interval and push-mode settle time of a live formula, and whether its first result waits for inputs.
+
+        A formula with a vector token is evaluated at most once per
+        ``vector_interval_ms``: a poll interval is raised to it, and push mode
+        waits that long between evaluations. Every other formula keeps
+        ``interval_ms`` and no settle time. Raises ``InvalidSpec`` for a formula
+        over the vector input cap, before anything is pinned or subscribed.
+        """
+        if not self._formula_service.vector_input_count(spec):
+            return interval_ms, 0.0, self._formula_service.reads_status(spec)
+        if interval_ms > 0:
+            return max(interval_ms, self._vector_interval_ms), 0.0, True
+        return interval_ms, self._vector_interval_ms / 1000.0, True
+
+    def _holds_first_result(self, shared: _SharedEval, result: Any) -> bool:
+        """Whether a result must not go out yet: it is the first, and inputs are still pending.
+
+        An input with neither a sample nor a known connection failure reads as
+        disconnected, though its first value is only on its way. The first
+        result of a formula with a vector token or a status function therefore
+        waits until no input is pending, or until the start window has passed. From the first result
+        on nothing is held.
+        """
+        if not shared.waits_for_inputs or shared.first_result_sent:
+            return False
+        pending = result.scalar.pending if result.scalar is not None else 0
+        if pending and self._monotonic() - shared.started_at < self._vector_start_window_s:
+            return True
+        shared.first_result_sent = True
+        return False
 
     def _join_shared(self, shared: _SharedEval, listener: _Listener) -> None:
         """Attach a listener to an already-running shared evaluation.
@@ -643,11 +738,14 @@ class SubscriptionManager:
         if 0 < new_interval < self._min_interval_ms:
             new_interval = self._min_interval_ms
 
+        new_interval, settle_s, waits = self._vector_pacing(new_spec, new_interval)
         new_key = _compute_key(new_spec, new_t0, new_interval)
         if new_key == shared.key:
             return True
 
-        new_shared, listener, joined = await self._attach(client_id, sub_id, send_fn, new_spec, new_t0, new_interval)
+        new_shared, listener, joined = await self._attach(
+            client_id, sub_id, send_fn, new_spec, new_t0, new_interval, settle_s=settle_s, waits_for_inputs=waits
+        )
         self._drop_listener(shared, old_listener)
 
         # Written after the drop, which clears the mapping when it still
@@ -1043,7 +1141,8 @@ class SubscriptionManager:
             shared.waiting_since = now
         # An open outage is not a value on its way: the input's connection is down
         # now, so the client hears at once (still once per reason).
-        if not isinstance(exc, FormulaInputOutage) and now - shared.waiting_since < self._input_wait_notify_s:
+        known = isinstance(exc, FormulaInputOutage | FormulaInputUnusable)
+        if not known and now - shared.waiting_since < self._input_wait_notify_s:
             return
         frame = {"type": "error", "code": exc.error_code.value, "message": exc.detail, "retryable": True}
         if shared.last_frame == frame:
@@ -1062,26 +1161,56 @@ class SubscriptionManager:
         deterministic error is fanned out as final and waits for the next
         input change. Cancellation ends the loop quietly.
 
+        With ``shared.settle_s`` set (a formula with a vector token) two
+        evaluations are at least that far apart; the first is immediate. Its
+        first result is held while members are pending
+        (`_holds_first_result`), and inside the start window the distance is
+        `_VECTOR_STARTUP_SETTLE_S` at most, so first values that arrive late
+        are followed quickly.
+
         Parameters
         ----------
         shared : _SharedEval
             Shared evaluation to drive.
         """
         attempt = 0
+        loop = asyncio.get_running_loop()
+        next_eval_at = loop.time()
+        shared.started_at = self._monotonic()
         try:
             while True:
                 await shared.dirty.wait()
+                if shared.settle_s:
+                    # Changes that arrive before the settle time is over stay in
+                    # ``dirty`` and are evaluated together.
+                    delay = next_eval_at - loop.time()
+                    if delay > 0:
+                        await asyncio.sleep(delay)
+                    # Right after the subscribe the members' first values are
+                    # still arriving, and a member without one reads as
+                    # disconnected: follow them closely until they have landed.
+                    starting = self._monotonic() - shared.started_at < self._vector_start_window_s
+                    settle_s = min(shared.settle_s, _VECTOR_STARTUP_SETTLE_S) if starting else shared.settle_s
+                    next_eval_at = loop.time() + settle_s
                 shared.dirty.clear()
                 try:
                     result = await self._formula_service.evaluate(shared.spec, t0_ns=shared.t0_ns, t1_ns=0)
                     attempt = 0
+                    if self._holds_first_result(shared, result):
+                        # Look again soon: a member's failure to connect may
+                        # come without a change, and the window ends by itself.
+                        await asyncio.sleep(_VECTOR_STARTUP_SETTLE_S)
+                        shared.dirty.set()
+                        continue
                     await self._fan_out(shared, {"type": "result", "data": result.model_dump(by_alias=True)})
                     continue
                 except CanopyError as exc:
                     code = exc.error_code
                     if code not in TRANSIENT_ERROR_CODES:
                         attempt = 0
-                        await self._fan_out(shared, {"type": "error", "code": code.value, "message": exc.detail})
+                        frame = {"type": "error", "code": code.value, "message": exc.detail, "retryable": False}
+                        if shared.last_frame != frame:  # once per state, not once per sample
+                            await self._fan_out(shared, frame)
                         continue
                     await self._note_input_wait(shared, exc)
                 except asyncio.CancelledError:
@@ -1111,19 +1240,24 @@ class SubscriptionManager:
             Shared evaluation to drive.
         """
         interval_s = shared.interval_ms / 1000.0
+        shared.started_at = self._monotonic()
 
         try:
             while True:
                 try:
                     result = await self._formula_service.evaluate(shared.spec, t0_ns=shared.t0_ns, t1_ns=0)
+                    if self._holds_first_result(shared, result):
+                        await asyncio.sleep(_VECTOR_STARTUP_SETTLE_S)
+                        continue
                     await self._fan_out(shared, {"type": "result", "data": result.model_dump(by_alias=True)})
                 except CanopyError as exc:
                     if exc.error_code in TRANSIENT_ERROR_CODES:
                         await self._note_input_wait(shared, exc)
                     else:
-                        await self._fan_out(
-                            shared, {"type": "error", "code": exc.error_code.value, "message": exc.detail}
-                        )
+                        code = exc.error_code.value
+                        frame = {"type": "error", "code": code, "message": exc.detail, "retryable": False}
+                        if shared.last_frame != frame:  # once per state, not once per interval
+                            await self._fan_out(shared, frame)
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:
