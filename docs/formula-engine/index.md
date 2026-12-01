@@ -56,6 +56,7 @@ All functions operate element-wise on arrays (timeseries data) and accept scalar
 | Reductions that skip `nan` | `nanmean`, `nansum`, `nanmin`, `nanmax` |
 | Size | `count` (number of elements) |
 | Channel status | `severity({x})`, `connected({x})` (see [Formulas over many channels](#formulas-over-many-channels)) |
+| Enum string | `label({x})` (see [`label()`](#label)) |
 | Element-wise | `where(condition, x, y)`, `clip(value, low, high)` |
 | Conversion / classification | `float`, `int`, `str` (scalar only), `isnan` |
 
@@ -141,6 +142,32 @@ function gives one number per member:
 | Any connected (1 or 0) | `max(connected({*}))` |
 | Number of channels | `count({*})` |
 | Largest, smallest, total | `max({*})`, `min({*})`, `sum({*})` |
+
+### `label()`
+
+The value of a discrete channel is an index. `label({x})` gives the enum string
+the control system holds for that index, so a formula compares on the meaning
+and does not restate the index of every state:
+
+```
+label({valve}) == 'Open'
+0 if label({valve}) == 'Open' else (1 if label({valve}) == 'Moving' else -1)
+```
+
+| Channel | `label({x})` |
+|---|---|
+| Value is a whole number that indexes the channel's enum strings | That string |
+| Value is text | The text itself |
+| No enum strings, or the index is outside them, or the value is not a whole number | `''` |
+| Connection lost, or no value yet | The formula fails with `formula_input_missing`, as for `{x}` |
+
+`label()` takes exactly one token, not a vector token and not an expression, and
+is for `scalar` formulas. It reads the channel's value, so it follows the rule
+of a plain token and not the rule of `severity()` and `connected()`. The result
+of a formula can be the string itself (`label({valve})`).
+
+The enum strings are read from the control system when the channel connects.
+They are not re-read while it stays connected.
 
 ### Channels without a value
 
@@ -284,9 +311,10 @@ connected):
 
 So a one-time evaluation of a roll-up tells the state of the channels that are
 live on the server at that moment, and names the others; it is no test that a
-channel exists. A plain token (`{x}`) is still read as in a plain formula,
-archive included. Evaluate a roll-up through a live subscription, which
-connects its members and holds its first result until they have answered.
+channel exists. A plain token (`{x}`, also through `label()`) is still read as
+in a plain formula, archive included. Evaluate a roll-up through a live
+subscription, which connects its members and holds its first result until
+they have answered.
 
 ## Constants
 

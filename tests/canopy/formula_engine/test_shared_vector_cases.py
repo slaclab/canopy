@@ -10,6 +10,7 @@ here alone. Its ``about`` field explains the format.
 import json
 import math
 from pathlib import Path
+from dataclasses import field, dataclass
 
 import numpy as np
 import pytest
@@ -25,7 +26,7 @@ from canopy.formula_engine.services.formula_service import FormulaService
 TABLE = json.loads((Path(__file__).parent / "fixtures" / "formula-vector-cases.json").read_text(encoding="utf-8"))
 CASES = TABLE["cases"]
 
-EXPECTED_CASES = 123
+EXPECTED_CASES = 145
 SEVERITIES = [AlarmSeverity.NO_ALARM, AlarmSeverity.MINOR, AlarmSeverity.MAJOR, AlarmSeverity.INVALID]
 NON_FINITE = {"nan": math.nan, "inf": math.inf, "-inf": -math.inf}
 ERROR_CLASS = {
@@ -36,9 +37,18 @@ ERROR_CLASS = {
 }
 
 
-def _source(channels: dict[str, dict]) -> FakeDataSource:
-    """The channels of one case: samples and lost connections."""
-    source = FakeDataSource()
+@dataclass
+class _Channels(FakeDataSource):
+    """The channels of one case: samples, lost connections and enum strings."""
+
+    labels: dict[str, list[str]] = field(default_factory=dict)
+
+    async def enum_labels(self, pv: str) -> list[str] | None:
+        return self.labels.get(pv)
+
+
+def _source(channels: dict[str, dict]) -> _Channels:
+    source = _Channels()
     for name, channel in channels.items():
         if channel.get("down"):
             source.outages.add(name)
@@ -49,6 +59,8 @@ def _source(channels: dict[str, dict]) -> FakeDataSource:
                 value = np.asarray(value, dtype=np.float64).tobytes()
             severity = SEVERITIES[channel["severity"]]
             source.latest[name] = Sample(ts_ns=1000, value=value, severity=severity, source="live")
+        if "labels" in channel:
+            source.labels[name] = channel["labels"]
     return source
 
 

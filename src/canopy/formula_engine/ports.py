@@ -128,6 +128,10 @@ class DataSource(Protocol):
         """
         ...
 
+    async def enum_labels(self, pv: str) -> list[str] | None:
+        """The enum strings of ``pv``, indexed by its value; None when it has none (or they are not known)."""
+        ...
+
 
 class NullDataSource:
     """Placeholder used until Vole ships. Always signals inputs unavailable."""
@@ -167,4 +171,7 @@ class NullDataSource:
         return False
 
     async def read_latest_live(self, pv: str) -> Sample | None:
+        return None
+
+    async def enum_labels(self, pv: str) -> list[str] | None:
         return None
