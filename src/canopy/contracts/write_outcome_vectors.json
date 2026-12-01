@@ -1,6 +1,6 @@
 {
   "contract": "write outcomes",
-  "about": "CANOPY write outcomes, one entry per row id. `source` names who decides the outcome: `connector` (the PV connector behind Hare, answering the PUT), `front` (canopy_mcp, before anything is sent upstream) or `client` (the viewer, with no response to go on). `detail` is the envelope detail and equals the toast for every server row; `<...>` marks the dynamic part (connector-refused and connector-limits: the connector's message, mismatch: the observed value, write-state-changed: the heartbeat frame's `label`). A detail longer than `detail_max_chars` is cut at the last whitespace before that limit with … appended, so it never ends inside a word. `detail_cut_cases` are the cases that define that cut: `text` cut to `limit` characters is `expected`, a character being one Unicode code point. `default` is the detail used when a dynamic row has no message (write-state-changed: a null label). connector-refused-read-only is connector-refused when the whole deployment runs read-only. `status`/`code` null: no response or no envelope. coalesced: `outcome` is the winner's, no toast for the superseded value; `toast` is the viewer's text for a run stopped by it.",
+  "about": "CANOPY write outcomes, one entry per row id. `source` names who decides the outcome: `connector` (the PV connector behind Hare, answering the PUT), `access` (canopy's API-key check, which refuses the PUT before Hare sees it), `front` (canopy_mcp, before anything is sent upstream) or `client` (the viewer, with no response to go on). `detail` is the envelope detail and equals the toast for every server row, except that an `access` row's envelope detail is written for the key's owner, so a client shows the row's text in its place; `<...>` marks the dynamic part (connector-refused and connector-limits: the connector's message, mismatch: the observed value, write-state-changed: the heartbeat frame's `label`). A detail longer than `detail_max_chars` is cut at the last whitespace before that limit with … appended, so it never ends inside a word. `detail_cut_cases` are the cases that define that cut: `text` cut to `limit` characters is `expected`, a character being one Unicode code point. `default` is the detail used when a dynamic row has no message (write-state-changed: a null label). connector-refused-read-only is connector-refused when the whole deployment runs read-only. `status`/`code` null: no response or no envelope. coalesced: `outcome` is the winner's, no toast for the superseded value; `toast` is the viewer's text for a run stopped by it.",
   "detail_max_chars": 512,
   "detail_cut_cases": [
     {
@@ -196,6 +196,48 @@
       "toast": "outcome unknown — check the readback",
       "dynamic": false,
       "default": "outcome unknown — check the readback"
+    },
+    "access-refused-401": {
+      "source": "access",
+      "outcome": "refused",
+      "status": 401,
+      "code": "invalid_api_key",
+      "audit": {
+        "decision": null,
+        "reason": null
+      },
+      "detail": "the API key was not accepted; nothing written",
+      "toast": "the API key was not accepted; nothing written",
+      "dynamic": false,
+      "default": "the API key was not accepted; nothing written"
+    },
+    "access-refused-403-write": {
+      "source": "access",
+      "outcome": "refused",
+      "status": 403,
+      "code": "insufficient_write_access",
+      "audit": {
+        "decision": null,
+        "reason": null
+      },
+      "detail": "the API key may not write; nothing written",
+      "toast": "the API key may not write; nothing written",
+      "dynamic": false,
+      "default": "the API key may not write; nothing written"
+    },
+    "access-refused-403-module": {
+      "source": "access",
+      "outcome": "refused",
+      "status": 403,
+      "code": "insufficient_module_access",
+      "audit": {
+        "decision": null,
+        "reason": null
+      },
+      "detail": "the API key may not reach Hare; nothing written",
+      "toast": "the API key may not reach Hare; nothing written",
+      "dynamic": false,
+      "default": "the API key may not reach Hare; nothing written"
     },
     "writes-not-enabled": {
       "source": "client",

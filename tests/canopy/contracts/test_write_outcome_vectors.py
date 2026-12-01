@@ -12,6 +12,11 @@ from importlib import resources
 import pytest
 
 from canopy.contracts import WRITE_OUTCOME_VECTORS_FILE, load_write_outcome_vectors
+from canopy.core.errors import (
+    InvalidAPIKey,
+    InsufficientWriteAccess,
+    InsufficientModuleAccess,
+)
 
 ROW_IDS = {
     "connector-refused",
@@ -23,6 +28,9 @@ ROW_IDS = {
     "mismatch",
     "unconfirmed",
     "connector-unknown",
+    "access-refused-401",
+    "access-refused-403-write",
+    "access-refused-403-module",
     "writes-not-enabled",
     "front-refused-401",
     "front-refused-403",
@@ -37,12 +45,15 @@ ROW_IDS = {
 ROW_FIELDS = {"source", "outcome", "status", "code", "audit", "detail", "toast", "dynamic", "default"}
 TOP_LEVEL_KEYS = {"contract", "about", "detail_max_chars", "detail_cut_cases", "rows"}
 CUT_CASE_FIELDS = {"case", "text", "limit", "expected"}
-SOURCES = {"connector", "front", "client"}
+SOURCES = {"connector", "access", "front", "client"}
 OUTCOMES = {"refused", "target_changed", "switch_in_progress", "confirmed", "mismatch", "unconfirmed", "unknown"}
 
 GENERIC_REFUSAL = "the write was refused; nothing written"
 UNKNOWN_TEXT = "outcome unknown — check the readback"
 FRONT_TEXT = "the panel server refused this write; nothing written"
+KEY_TEXT = "the API key was not accepted; nothing written"
+NO_WRITE_TEXT = "the API key may not write; nothing written"
+NO_MODULE_TEXT = "the API key may not reach Hare; nothing written"
 TARGET_CHANGED_TEXT = "the control target or its write state changed; nothing written"
 WRITE_STATE_TEXT = "the write state of <label> changed; nothing written"
 WRITE_STATE_DEFAULT = "the write state of this target changed; nothing written"
@@ -224,6 +235,18 @@ def test_static_rows_default_is_their_detail(rows):
             "write_unconfirmed",
             UNKNOWN_TEXT,
         ),
+        ("access-refused-401", "access", 401, "invalid_api_key", "refused", None, None, KEY_TEXT),
+        ("access-refused-403-write", "access", 403, "insufficient_write_access", "refused", None, None, NO_WRITE_TEXT),
+        (
+            "access-refused-403-module",
+            "access",
+            403,
+            "insufficient_module_access",
+            "refused",
+            None,
+            None,
+            NO_MODULE_TEXT,
+        ),
         ("writes-not-enabled", "client", 405, None, "refused", None, None, "writes are not enabled on this server"),
         ("front-refused-401", "front", 401, "invalid_access_credential", "refused", None, None, FRONT_TEXT),
         ("front-refused-403", "front", 403, "pv_write_refused", "refused", None, None, FRONT_TEXT),
@@ -243,6 +266,27 @@ def test_row(rows, row_id, source, status, code, outcome, decision, reason, text
     assert row["audit"] == {"decision": decision, "reason": reason}
     assert row["detail"] == text
     assert row["toast"] == text
+
+
+@pytest.mark.parametrize(
+    ("row_id", "error"),
+    [
+        ("access-refused-401", InvalidAPIKey),
+        ("access-refused-403-write", InsufficientWriteAccess),
+        ("access-refused-403-module", InsufficientModuleAccess),
+    ],
+)
+def test_access_rows_carry_the_status_and_code_the_key_check_answers_with(rows, row_id, error):
+    # The Hare PUT is guarded by require_write_access (and the module gate), so a
+    # key it refuses never reaches the connector: nothing is written.
+    assert rows[row_id]["status"] == error.status_code
+    assert rows[row_id]["code"] == error.error_code.value
+    assert rows[row_id]["outcome"] == "refused"
+
+
+def test_every_refusal_code_of_the_key_check_has_one_row(rows):
+    codes = [row["code"] for row in rows.values() if row["source"] == "access"]
+    assert sorted(codes) == ["insufficient_module_access", "insufficient_write_access", "invalid_api_key"]
 
 
 def test_write_state_row_is_a_client_row_with_the_label_token(rows):
