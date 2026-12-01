@@ -30,6 +30,7 @@ from sqlalchemy.orm import noload, selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from canopy.core.db import BaseRepository
 from canopy.squirrel.data.models import (
@@ -243,6 +244,48 @@ class SnapshotRepository(BaseRepository[Snapshot]):
             .group_by(SnapshotValue.snapshot_id)
         )
         return {row[0]: row[1] for row in result.all()}
+
+    async def existing_ids(self, snapshot_ids: list[str]) -> set[str]:
+        """The subset of ``snapshot_ids`` that already have a snapshot row."""
+        if not snapshot_ids:
+            return set()
+        result = await self.session.execute(select(Snapshot.id).where(Snapshot.id == any_(_uuid_array(snapshot_ids))))
+        return set(result.scalars().all())
+
+    async def create_if_absent(
+        self,
+        *,
+        snapshot_id: str,
+        title: str,
+        description: str | None,
+        created_by: str | None,
+        created_at: datetime,
+        facility_id: str | None,
+    ) -> bool:
+        """Insert a snapshot row with a caller-chosen id unless that id already exists.
+
+        ``ON CONFLICT DO NOTHING`` rather than check-then-insert, so two imports racing
+        on the same id cannot both write it.
+
+        Returns
+        -------
+        bool
+            True if the row was inserted, False if a snapshot with this id was already there.
+        """
+        result = await self.session.execute(
+            pg_insert(Snapshot)
+            .values(
+                id=snapshot_id,
+                title=title,
+                description=description,
+                created_by=created_by,
+                created_at=created_at,
+                facility_id=facility_id,
+            )
+            .on_conflict_do_nothing(index_elements=[Snapshot.id])
+            .returning(Snapshot.id)
+        )
+        return result.scalar_one_or_none() is not None
 
     async def delete_with_values(self, snapshot_id: str) -> bool:
         """Delete a snapshot; its values go via the DB ``ON DELETE CASCADE``."""
@@ -737,6 +780,16 @@ class PvRepository(BaseRepository[Pv]):
             select(Pv.device).where(Pv.device.isnot(None)).distinct().order_by(Pv.device)
         )
         return [r[0] for r in result.all() if r[0]]
+
+    async def get_setpoint_id_map(self) -> dict[str, str]:
+        """Every registered setpoint address mapped to its PV id.
+
+        ``setpoint_address`` is unique, so each address has exactly one id. Selects the
+        two columns only — no ORM objects, no tags — since snapshot import matches
+        hundreds of thousands of values against it.
+        """
+        result = await self.session.execute(select(Pv.setpoint_address, Pv.id).where(Pv.setpoint_address.is_not(None)))
+        return {address: pv_id for address, pv_id in result.all()}
 
     async def get_all_as_map(self) -> dict[str, Pv]:
         result = await self.session.execute(select(Pv).options(selectinload(Pv.tags).selectinload(Tag.group)))

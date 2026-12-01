@@ -50,3 +50,10 @@ class TagGroupAlreadyExists(SquirrelError):
 class MetaPvNotFound(SquirrelError):
     status_code = 404
     error_code = ErrorCode.META_PV_NOT_FOUND
+
+
+class ImportBatchTooLarge(SquirrelError):
+    """A snapshot-import request body exceeds ``CANOPY_SQUIRREL__SNAPSHOT_IMPORT__MAX_BATCH_BYTES``."""
+
+    status_code = 413
+    error_code = ErrorCode.IMPORT_BATCH_TOO_LARGE

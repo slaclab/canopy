@@ -11,15 +11,17 @@ from typing import Annotated
 from fastapi import Query, Security, APIRouter
 
 from canopy.jobs import gateway as jobs_gateway
-from canopy.core.errors import BadRequest, FacilityNotFound, InsufficientFacilityAccess
+from canopy.core.errors import BadRequest, InsufficientFacilityAccess
 from canopy.core.security import WriteKeyDep, require_read_access, require_write_access
 from canopy.contracts.jobs import JobCreatedDTO
-from canopy.core.facilities import gateway as facilities_gateway
 from canopy.core.time_parse import DateTimeBound
 from canopy.core.validation import require_uuid
 from canopy.squirrel.errors import SnapshotNotFound
 from canopy.contracts.pagination import PagedResult
-from canopy.squirrel.dependencies import SnapshotServiceDep
+from canopy.squirrel.dependencies import (
+    SnapshotServiceDep,
+    resolve_new_snapshot_facility,
+)
 from canopy.squirrel.schemas.snapshot import (
     SnapshotDTO,
     NewSnapshotDTO,
@@ -135,21 +137,7 @@ async def create_snapshot(
     worker reads EPICS and persists it."""
     # The facility gate has to run *here*, not in the service: nothing of the caller's
     # identity crosses the Arq boundary, and a refused write must not become a queued job.
-    facility_id = None
-    if data.facility is not None:
-        facility_id = await facilities_gateway.id_by_slug(data.facility)
-        if facility_id is None:
-            raise FacilityNotFound(f"Facility '{data.facility}' not found")
-
-    key_scope = await facilities_gateway.resolve_key_facility_scope(key.facilities)
-    if key_scope is not None:
-        # A facility-restricted key must name a facility it holds. Unlike mutating an
-        # existing unassigned row, minting a *new* unscoped snapshot is refused — it
-        # would create data the key could not otherwise have reached.
-        if facility_id is None:
-            raise InsufficientFacilityAccess("API key is scoped to specific facilities; 'facility' is required")
-        if facility_id not in key_scope:
-            raise InsufficientFacilityAccess(f"API key is not scoped to facility: {data.facility}")
+    facility_id = await resolve_new_snapshot_facility(data.facility, key)
 
     # use_cache goes to the job only when set, so a plain snapshot asks nothing new of the worker.
     extra = {"use_cache": True} if use_cache else {}
