@@ -74,6 +74,7 @@ class TestTheRoute:
         [(function, _, kwargs)] = enqueued
         assert function == "create_snapshot_task"
         assert "arm" not in kwargs and "caller" not in kwargs
+        assert kwargs["created_by"]
 
     async def test_an_arm1_facility_is_taken_here_for_arm1(self, client, sites, enqueued):
         resp = await client.post("/v1/snapshots", json={"title": "t", "facility": "arm1-site"}, headers=WRITE_HEADERS)
@@ -84,6 +85,8 @@ class TestTheRoute:
         assert kwargs["facility_id"] == sites["arm1"]["facility"]
         assert kwargs["caller"]["on_behalf_of"].endswith("@head")
         assert kwargs["caller"]["facilities"] == ["*"]
+        # The arm records the caller as the author; no created_by for this path.
+        assert "created_by" not in kwargs
 
     async def test_a_read_only_arms_facility_is_refused_before_queueing(self, client, sites, enqueued):
         resp = await client.post("/v1/snapshots", json={"title": "t", "facility": "arm2-site"}, headers=WRITE_HEADERS)
@@ -320,6 +323,24 @@ class TestTheTask:
         result = await capture.deliver_capture("arm1", bundle, Caller(**CALLER), strict=True)
 
         assert result["arm"] == "arm1"
+
+    async def test_saving_an_arms_capture_here_is_refused_by_the_facilitys_slug(self, sites, worker, db_session):
+        # The backstop on the save itself, if the facility's owner changed after the route's check.
+        service = SnapshotService(db_session, worker.io)
+        captured = await service.capture_values(sites["arm1"]["facility"], owner="arm1")
+
+        with pytest.raises(NotOwner) as refused:
+            await service.save_captured(
+                captured,
+                snapshot_id=str(uuid4()),
+                title="t",
+                description=None,
+                created_by=None,
+                facility_id=sites["arm1"]["facility"],
+            )
+
+        assert "A snapshot of facility arm1-site" in str(refused.value)
+        assert sites["arm1"]["facility"] not in str(refused.value)
 
     async def test_the_heads_own_facility_is_saved_here_with_its_capture_time(self, sites, worker, db_session):
         result = await tasks.create_snapshot_task(worker.ctx, "Mine", facility_id=sites["head"]["facility"])
