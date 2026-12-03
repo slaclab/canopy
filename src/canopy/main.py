@@ -333,7 +333,6 @@ def build_app(modules: Iterable[str] | str, *, closed_meta: bool | None = None) 
     app.include_router(instance_router)
 
     for name, module in sub_apps.items():
-        tag_module(module.app, name)
         app.mount(f"/{name}", module.app)
 
     @app.get("/health", tags=["meta"])
