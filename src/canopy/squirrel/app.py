@@ -5,6 +5,7 @@ from fastapi import FastAPI
 
 from canopy.core.db import session_scope
 from canopy.core.errors import register_canopy_error_handler
+from canopy.core.modules import tag_module
 from canopy.core.facilities import gateway as facilities_gateway
 from canopy.squirrel.outbox import metrics as outbox_metrics
 from canopy.squirrel.runtime import mark_started
@@ -45,6 +46,7 @@ app = FastAPI(
 )
 
 register_canopy_error_handler(app)
+tag_module(app, "squirrel")
 app.include_router(v1_router)
 
 outbox_metrics.register()
