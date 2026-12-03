@@ -31,7 +31,7 @@ from tests.canopy.squirrel.test_services_snapshot import FakeEpicsIO, _ev, _NoHo
 
 ARM1 = "https://arm1.example.org"
 IMPORT = f"{ARM1}/squirrel/v1/snapshots/import?mode=captured"
-CALLER = {"on_behalf_of": "console@head", "facilities": ["*"]}
+CALLER = {"on_behalf_of": "console@head", "facility_ids": ["*"]}
 
 
 @pytest.fixture
@@ -84,7 +84,7 @@ class TestTheRoute:
         assert kwargs["arm"] == "arm1"
         assert kwargs["facility_id"] == sites["arm1"]["facility"]
         assert kwargs["caller"]["on_behalf_of"].endswith("@head")
-        assert kwargs["caller"]["facilities"] == ["*"]
+        assert kwargs["caller"]["facility_ids"] == ["*"]
         # The arm records the caller as the author; no created_by for this path.
         assert "created_by" not in kwargs
 
