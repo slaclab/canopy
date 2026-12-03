@@ -902,8 +902,10 @@ class SnapshotService:
         start_time = datetime.now(UTC)
         if facility_id is not None:
             facility_owner = (await facilities_gateway.owners_by_id({facility_id})).get(facility_id)
-            if facility_owner is not None:
-                require_owned(facility_owner, f"A snapshot of facility {facility_id}")
+            if facility_owner is not None and facility_owner != local_instance():
+                # Named by its slug, as the route names it; looked up only to refuse.
+                slug = await self._facility_slug(facility_id) or facility_id
+                require_owned(facility_owner, f"A snapshot of facility {slug}")
         if progress_callback:
             await progress_callback(
                 captured.total_pvs, captured.total_pvs, f"Saving {len(captured.rows):,} PV values to database..."

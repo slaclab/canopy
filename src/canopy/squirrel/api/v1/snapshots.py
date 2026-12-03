@@ -200,14 +200,16 @@ async def create_snapshot(
     # use_cache goes to the job only when set, so a plain snapshot asks nothing new of the worker.
     extra = {"use_cache": True} if use_cache else {}
     if target.arm is not None:
-        # Saved on the arm, as the caller: who they are, and their facility grant, go with the job.
+        # Saved on the arm, as the caller: who they are, and their facility grant, go with the
+        # job, and the arm records them as its author.
         extra |= {"arm": target.arm, "caller": asdict(Caller.of(key))}
+    else:
+        extra["created_by"] = actor
     job_id = await jobs_gateway.enqueue(
         "create_snapshot_task",
         title=data.title,
         description=data.description,
         facility_id=facility_id,
-        created_by=actor,
         **extra,
     )
     return JobCreatedDTO(job_id=job_id, status_url=f"/jobs/v1/{job_id}")
