@@ -1,7 +1,10 @@
 """EPICS Archiver Appliance HTTP adapter.
 
 Maps the Appliance's `/retrieval/data/getData.json` and management endpoints to
-Canopy's `Sample` / `BinnedPoint` / `PVMetadata` types. Owns its own
+Canopy's `Sample` / `BinnedPoint` / `PVMetadata` types. A proxy in front of the
+Appliance may rename the retrieval servlet or serve the management interface
+elsewhere; the instance's `extras.retrieval_path` and `extras.management_url`
+name them, defaulting to `/retrieval` and `<url>/mgmt/bpl`. Owns its own
 `httpx.AsyncClient` configured with the per-archiver timeout from
 `ArchiverInstanceConfig`.
 
@@ -69,6 +72,10 @@ def _ns_to_iso(ts_ns: int) -> str:
     return dt.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
+#: Where the Appliance serves its retrieval servlet when no proxy renames it.
+DEFAULT_RETRIEVAL_PATH = "/retrieval"
+
+
 @register_archiver_type("epics_archiver_appliance")
 class EpicsArchiverApplianceAdapter:
     """Adapter for one EPICS Archiver Appliance instance."""
@@ -77,9 +84,19 @@ class EpicsArchiverApplianceAdapter:
     # The Appliance stores every change event with its severity.
     event_faithful: bool = True
 
-    def __init__(self, name: str, url: str, timeout_s: float = 30.0) -> None:
+    def __init__(
+        self,
+        name: str,
+        url: str,
+        timeout_s: float = 30.0,
+        *,
+        retrieval_path: str = DEFAULT_RETRIEVAL_PATH,
+        management_url: str | None = None,
+    ) -> None:
         self.name = name
         self._url = url.rstrip("/")
+        self._retrieval = "/" + retrieval_path.strip("/")
+        self._management = (management_url or f"{self._url}/mgmt/bpl").rstrip("/")
         self._client = httpx.AsyncClient(
             base_url=self._url,
             timeout=httpx.Timeout(timeout_s),
@@ -87,7 +104,13 @@ class EpicsArchiverApplianceAdapter:
 
     @classmethod
     def from_config(cls, name: str, cfg: ArchiverInstanceConfig) -> "EpicsArchiverApplianceAdapter":
-        return cls(name=name, url=cfg.url, timeout_s=cfg.timeout_s)
+        return cls(
+            name=name,
+            url=cfg.url,
+            timeout_s=cfg.timeout_s,
+            retrieval_path=str(cfg.extras.get("retrieval_path") or DEFAULT_RETRIEVAL_PATH),
+            management_url=str(cfg.extras.get("management_url") or "") or None,
+        )
 
     async def close(self) -> None:
         if not self._client.is_closed:
@@ -97,7 +120,7 @@ class EpicsArchiverApplianceAdapter:
         """Reachability probe via the Appliance's `getApplianceInfo` management endpoint."""
         start = time.monotonic()
         try:
-            response = await self._client.get("/mgmt/bpl/getApplianceInfo", timeout=2.0)
+            response = await self._client.get(f"{self._management}/getApplianceInfo", timeout=2.0)
             ok = response.status_code < 500
             return AdapterHealth(
                 healthy=ok,
@@ -134,7 +157,7 @@ class EpicsArchiverApplianceAdapter:
             "to": _ns_to_iso(t1_ns),
             "donotchunk": "true",
         }
-        response = await self._safe_get("/retrieval/data/getData.json", params=params, pv=pv)
+        response = await self._safe_get(f"{self._retrieval}/data/getData.json", params=params, pv=pv)
         payload = self._parse_json(response)
         if not isinstance(payload, list) or not payload:
             return []
@@ -182,7 +205,7 @@ class EpicsArchiverApplianceAdapter:
         from_ms = from_ns // _NS_PER_MS * _NS_PER_MS
         to_ms = -(-to_ns // _NS_PER_MS) * _NS_PER_MS
         params = {"pv": pv, "from": _ns_to_iso(from_ms), "to": _ns_to_iso(to_ms), "donotchunk": "true"}
-        response = await self._safe_get("/retrieval/data/getData.json", params=params, pv=pv)
+        response = await self._safe_get(f"{self._retrieval}/data/getData.json", params=params, pv=pv)
         return await asyncio.to_thread(_parse_raw_arrays, response.content, self.name)
 
     async def fetch_last_before(self, pv: str, ts_ns: int) -> Sample | None:
@@ -215,7 +238,7 @@ class EpicsArchiverApplianceAdapter:
     async def _query_samples(self, pv: str, from_ms: int, to_ms: int) -> list[Sample]:
         """One `getData.json` request between two whole-ms bounds, parsed to samples."""
         params = {"pv": pv, "from": _ns_to_iso(from_ms), "to": _ns_to_iso(to_ms), "donotchunk": "true"}
-        response = await self._safe_get("/retrieval/data/getData.json", params=params, pv=pv)
+        response = await self._safe_get(f"{self._retrieval}/data/getData.json", params=params, pv=pv)
         payload = self._parse_json(response)
         if not isinstance(payload, list) or not payload:
             return []
@@ -257,7 +280,7 @@ class EpicsArchiverApplianceAdapter:
             "to": _ns_to_iso(t1_ns),
             "donotchunk": "true",
         }
-        response = await self._safe_get("/retrieval/data/getData.json", params=params, pv=pv)
+        response = await self._safe_get(f"{self._retrieval}/data/getData.json", params=params, pv=pv)
         payload = self._parse_json(response)
         if not isinstance(payload, list) or not payload:
             return []
@@ -282,7 +305,7 @@ class EpicsArchiverApplianceAdapter:
             "to": _ns_to_iso(now),
             "donotchunk": "true",
         }
-        response = await self._safe_get("/retrieval/data/getData.json", params=params, pv=pv)
+        response = await self._safe_get(f"{self._retrieval}/data/getData.json", params=params, pv=pv)
         payload = self._parse_json(response)
         if not isinstance(payload, list) or not payload:
             raise PVNotFoundInArchiver(f"No metadata for PV '{pv}' in archiver '{self.name}'")
@@ -301,9 +324,9 @@ class EpicsArchiverApplianceAdapter:
         )
 
     async def search(self, pattern: str, *, limit: int) -> list[str]:
-        """`/retrieval/bpl/searchForPVsRegex` returns whitespace-separated PV names as plain text."""
+        """`<retrieval>/bpl/searchForPVsRegex` returns whitespace-separated PV names as plain text."""
         try:
-            response = await self._client.get("/retrieval/bpl/searchForPVsRegex", params={"regex": pattern})
+            response = await self._client.get(f"{self._retrieval}/bpl/searchForPVsRegex", params={"regex": pattern})
         except httpx.TimeoutException as exc:
             raise ArchiverTimeout(f"Appliance '{self.name}' search timed out: {exc}") from exc
         except httpx.HTTPError as exc:
