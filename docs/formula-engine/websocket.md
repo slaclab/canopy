@@ -255,7 +255,7 @@ The `id` field is present when the error is specific to a subscription. An error
 
 An error with an `id` does not end the subscription: the server keeps evaluating and a later `result` supersedes it.
 
-Every error frame of a live subscription carries `retryable`. It is `true` exactly when the server retries on its own: an input with no data yet (`formula_input_missing`, `pv_not_buffered`), an input whose connection is down, an archiver that is down or slow (`archiver_unavailable`, `archiver_timeout`), an evaluation timeout (`formula_eval_timeout`) or an unexpected server error (`unhandled_exception`). A missing input is retried every 250 ms; the other codes back off, doubling up to 5 s. A poll-mode subscription retries on every tick. Any other code (a parse, type or dimension error, a circular reference) is final for the spec as given, and `retryable` is `false`.
+Every error frame of a live subscription carries `retryable`. It is `true` exactly when the server retries on its own: an input with no data yet (`formula_input_missing`, `pv_not_buffered`), an input whose connection is down, an archiver that is down or slow (`archiver_unavailable`, `archiver_timeout`), an evaluation timeout (`formula_eval_timeout`) or an unexpected server error (`unhandled_exception`). A missing input is retried every 250 ms; the other codes back off, doubling up to 5 s. A poll-mode subscription retries on every tick. Any other code (a parse, type or dimension error, a circular reference) is final for the spec as given, and `retryable` is `false`. The subscription stays alive after such an error: it is evaluated again when an input changes (or on the next tick), and a result follows as soon as an evaluation succeeds. An error that repeats unchanged is sent once, not once per sample.
 
 A wait for input data stays silent for `CANOPY_FORMULA_ENGINE__INPUT_WAIT_NOTIFY_S` (default 1 s); after that the subscription gets one error frame with `"retryable": true`. An input whose connection is down is reported at once. The frame is sent once per distinct reason, not on every retry, and the first `result` after the inputs arrive replaces it.
 
@@ -310,6 +310,26 @@ The formula re-evaluates immediately whenever any of its input PVs receive new d
 
 The formula re-evaluates on a fixed timer (every `intervalMs` milliseconds) regardless of whether input data has changed. Use this when you want a predictable update cadence rather than per-sample updates.
 
+### Formulas with a vector token
+
+A formula with a vector token (`{*}`, `{g.*}`) has many inputs, so it is paced
+by the server setting `CANOPY_FORMULA_ENGINE__VECTOR_INTERVAL_MS` (default 500):
+
+- In push mode it is evaluated when a member changes, connects or disconnects,
+  but at most once per interval. Changes inside the interval are evaluated
+  together. Inside the start window
+  (`CANOPY_FORMULA_ENGINE__VECTOR_START_WINDOW_MS`, default 1000) it follows
+  its members more closely (every 50 ms at most).
+- Its first result is sent when every member has a first sample or a known
+  connection failure, or when the start window has passed. Until then the
+  subscription has its `subscribed` frame and no result.
+- In poll mode `intervalMs` is raised to the interval when it is smaller.
+
+A subscribe whose vector tokens name more channels than
+`CANOPY_FORMULA_ENGINE__MAX_VECTOR_INPUTS` is answered with an `invalid_spec`
+error frame, and no channel is subscribed. See
+[Formulas over many channels](index.md#formulas-over-many-channels).
+
 ### One-shot mode
 
 ```json
@@ -343,7 +363,7 @@ sequenceDiagram
 
 ## Shared evaluation
 
-Multiple clients subscribing to the same formula with identical parameters (`spec`, `t0Ns`, `intervalMs`) share a single evaluation loop. Results are fanned out to all listeners. This deduplicates computation when many clients watch the same formula.
+Multiple clients subscribing to the same formula with identical parameters (`spec`, `t0Ns`, `intervalMs`) share a single evaluation loop. Two specs that differ only in the order of their `bindings` are identical. Results are fanned out to all listeners. This deduplicates computation when many clients watch the same formula.
 
 When a subscription is updated, the listener is moved to a new shared eval (or an existing one with matching parameters). Other listeners on the old shared eval are unaffected.
 

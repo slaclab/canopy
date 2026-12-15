@@ -120,6 +120,14 @@ class DataSource(Protocol):
         """
         ...
 
+    async def read_latest_live(self, pv: str) -> Sample | None:
+        """The latest sample the live side holds for ``pv``, or None. Never asks the archive.
+
+        For the members of a vector token and for status reads: a formula over
+        a thousand channels must not start a thousand archive requests.
+        """
+        ...
+
 
 class NullDataSource:
     """Placeholder used until Vole ships. Always signals inputs unavailable."""
@@ -157,3 +165,6 @@ class NullDataSource:
 
     def in_open_outage(self, name: str) -> bool:
         return False
+
+    async def read_latest_live(self, pv: str) -> Sample | None:
+        return None
