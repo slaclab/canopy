@@ -81,10 +81,32 @@ asyncio.run(main())
 }
 ```
 
-`pvNames` must be a list of strings. Subscribing is idempotent — names the
-client already holds are accepted again at no cost. Invalid names in the batch
-are rejected individually (see [error frames](#error) below); the valid names
-still subscribe.
+`pvNames` must be a list of strings. A name the client already holds is accepted
+again: Hare keeps its one monitor on the PV and sends the value and metadata it
+holds in a new `initial` frame. Invalid names in the batch are rejected
+individually (see [error frames](#error) below); the valid names still subscribe.
+
+By default Hare serves a Channel Access CHAR array as text, cut at the first
+NUL. Its payload carries `"charArray": true`, which tells the text from the value
+of a string PV. To get the bytes as well, for a table or an image, add
+`"charArrays": "numbers"`:
+
+```json
+{
+  "type": "subscribe",
+  "pvNames": ["TEST:IMAGE"],
+  "charArrays": "numbers"
+}
+```
+
+The bytes come in the [`numbers`](#numbers-the-bytes-of-a-char-array) key of the
+`initial` and `diff` frames. The setting holds for this client and the PVs named;
+other clients see no difference. A later `subscribe` to the same PV without
+`charArrays`, or an `unsubscribe`, turns it off. `"numbers"` is the only accepted
+value. Text sent for an earlier `subscribe` can still arrive after this one:
+`charArray` together with `valueKind` `string` is the text of a CHAR array. With
+`CANOPY_EPICS__CHAR_ARRAY_AS_STRING=false` Hare serves the array as numbers to
+every client; that payload has `charArray` too, with `valueKind` `waveform`.
 
 ### unsubscribe
 
@@ -103,7 +125,11 @@ still subscribe.
 }
 ```
 
-The server responds with `pong`.
+The server responds with `pong`. It handles the messages of one connection in
+order, so the `pong` comes after the frames it sends at once for every message
+before the `ping`: the first `initial` frame of a `subscribe`, when Hare already
+holds a value or metadata for the batch, and any error frame. Values that Hare
+does not hold yet can come later.
 
 ## Server --> client messages
 
@@ -200,8 +226,39 @@ the PVs whose values changed since the last one, and only the dynamic
 `value` is a number, a string, an enum index, a 1-D array, or a
 `{labels, columns}` table, per `valueKind` — see
 [values and metadata](index.md#values-and-metadata). `alarmStatus` is the EPICS
-`menuAlarmStat` code behind `severity` (see the
-[value fields](rest_api.md#get-harev1pvspv)).
+`menuAlarmStat` code behind `severity`. `charArray` is present, and `true`, only
+when the value is a Channel Access CHAR array. See the
+[value fields](rest_api.md#get-harev1pvspv).
+
+### numbers: the bytes of a CHAR array
+
+When a PV subscribed with `"charArrays": "numbers"` has a CHAR array as its value,
+the `initial` or `diff` frame that carries the value has a further key, `numbers`,
+beside `data`. It maps the PV name to the same payload as in `data`, except that
+`value` is the list of bytes (0 to 255) and `valueKind` is `waveform`:
+
+```json
+{
+  "numbers": {
+    "TEST:IMAGE": {
+      "pv": "TEST:IMAGE",
+      "value": [104, 105, 0, 0],
+      "valueKind": "waveform",
+      "severity": "NO_ALARM",
+      "alarmStatus": 0,
+      "tsNs": 1700000000223456789,
+      "connected": true,
+      "error": null,
+      "charArray": true
+    }
+  }
+}
+```
+
+`data` is the same as for any other client: the text, or the numbers with
+`CANOPY_EPICS__CHAR_ARRAY_AS_STRING=false`. A list longer than
+`CANOPY_EPICS__MAX_ARRAY_ELEMENTS` (default 100000) is cut to that length, and its
+`error` says so. A frame with no such value has no `numbers` key.
 
 ### heartbeat
 

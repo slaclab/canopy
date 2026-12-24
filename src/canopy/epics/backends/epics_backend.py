@@ -39,7 +39,14 @@ from canopy.epics.base import (
     normalize_severity,
     alarm_status_from_name,
 )
-from canopy.contracts.pv import PVMeta, PVValue, ValueKind, TableValue, PVWriteValue
+from canopy.contracts.pv import (
+    PVMeta,
+    PVValue,
+    ValueKind,
+    TableValue,
+    PVWriteValue,
+    CharArrayValue,
+)
 from canopy.contracts.sample import AlarmSeverity
 from canopy.epics.pv_protocol import is_unprefixed, parse_pv_name, validate_pv_name
 
@@ -108,15 +115,19 @@ def _finite(value) -> float | None:
     return f if math.isfinite(f) else None
 
 
-def _decode_char_array(values) -> str:
-    """Decode a CA DBR_CHAR waveform as the EPICS long-string idiom: the bytes up
+def _is_char_array(aug) -> bool:
+    """Whether an aioca value is a CA DBR_CHAR array (more than one element)."""
+    return getattr(aug, "datatype", None) == _DBR_CHAR and (getattr(aug, "element_count", None) or 1) > 1
+
+
+def _char_bytes(values: list) -> bytes:
+    """A CA DBR_CHAR array as its bytes, with no NUL cut."""
+    return bytes(int(v) & 0xFF for v in values if v is not None)
+
+
+def _decode_char_bytes(raw: bytes) -> str:
+    """Decode a CA DBR_CHAR array as the EPICS long-string idiom: the bytes up
     to the first NUL."""
-    if isinstance(values, bytes | bytearray):
-        raw = bytes(values)
-    elif isinstance(values, list):
-        raw = bytes(int(v) & 0xFF for v in values if v is not None)
-    else:
-        return str(values)
     return raw.split(b"\x00", 1)[0].decode("latin-1", errors="replace")
 
 
@@ -684,13 +695,13 @@ class EpicsConnector:
             return ValueKind.ENUM
         if dt == _DBR_STRING:
             return ValueKind.WAVEFORM if count > 1 else ValueKind.STRING
-        if dt == _DBR_CHAR and count > 1:
+        if _is_char_array(aug):
             return ValueKind.STRING if self._char_array_as_string else ValueKind.WAVEFORM
         if count > 1:
             return ValueKind.WAVEFORM
         return ValueKind.SCALAR
 
-    def _truncate(self, values: list) -> tuple[list, str | None]:
+    def _truncate(self, values: list | bytes) -> tuple[list | bytes, str | None]:
         if len(values) > self._max_array_elements:
             n = len(values)
             return (
@@ -724,28 +735,38 @@ class EpicsConnector:
         kind = self._ca_kind(aug)
         py = _to_py(aug)
         error = None
+        raw: bytes | list[int] | None = None
+        raw_error = None
         if kind is ValueKind.ENUM:
             try:
                 value = int(py)
             except (TypeError, ValueError):
                 value = py
+        elif kind is ValueKind.STRING and isinstance(py, list):
+            text_bytes = _char_bytes(py)
+            value = _decode_char_bytes(text_bytes)
+            raw, raw_error = self._truncate(text_bytes)
         elif kind is ValueKind.STRING:
-            value = _decode_char_array(py) if isinstance(py, list) else py
+            value = py
         elif kind is ValueKind.WAVEFORM and isinstance(py, list):
             py, error = self._truncate(py)
             value = _sanitize(py)
+            raw, raw_error = value, error
         else:
             value = _sanitize(py)
-        return PVValue(
-            pv=pv,
-            value=value,
-            value_kind=kind,
-            severity=normalize_severity(getattr(aug, "severity", None)),
-            alarm_status=_alarm_status(getattr(aug, "status", None)),
-            ts_ns=ts_ns,
-            connected=True,
-            error=error,
-        )
+        fields = {
+            "pv": pv,
+            "value": value,
+            "value_kind": kind,
+            "severity": normalize_severity(getattr(aug, "severity", None)),
+            "alarm_status": _alarm_status(getattr(aug, "status", None)),
+            "ts_ns": ts_ns,
+            "connected": True,
+            "error": error,
+        }
+        if raw is not None and _is_char_array(aug):
+            return CharArrayValue(**fields, raw=raw, raw_error=raw_error)
+        return PVValue(**fields)
 
     def _pva_to_pvvalue(self, pv: str, value) -> PVValue:
         """Convert a p4p Value into a `PVValue`.

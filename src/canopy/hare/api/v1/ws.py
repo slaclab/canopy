@@ -25,7 +25,9 @@ async def ws_pvs(websocket: WebSocket, broker: PVBrokerDep) -> None:
     Auth: ``X-API-Key`` header or ``?api_key=`` query param (read access).
 
     Client -> server:
-    - ``{"type": "subscribe", "pvNames": ["PV1", "PV2"]}``
+    - ``{"type": "subscribe", "pvNames": ["PV1", "PV2"]}``, optionally with
+      ``"charArrays": "numbers"`` to hold the named PVs in the numbers form (a
+      later ``subscribe`` without it sets them back to the default form)
     - ``{"type": "unsubscribe", "pvNames": ["PV1"]}``
     - ``{"type": "ping"}``
 
@@ -44,13 +46,22 @@ async def ws_pvs(websocket: WebSocket, broker: PVBrokerDep) -> None:
       — only the dynamic ``PVValue`` (value/severity/``alarmStatus``/ts/``valueKind``);
       metadata is not re-sent. ``value`` is a scalar, a string, an enum index, a 1-D
       waveform list, or a ``{labels, columns}`` table per ``valueKind``.
+    - In both frames the payload of a Channel Access CHAR array has ``"charArray": true``,
+      which tells its text from the value of a string PV. No other payload has the key.
+    - Both frames also carry ``"numbers": {"PV1": {...PVValue}}`` when the client holds
+      ``PV1`` in the numbers form and its value is a Channel Access CHAR array: the same
+      payload with ``value`` the list of bytes (0-255, not cut at a NUL) and ``valueKind``
+      ``waveform``. A list longer than ``max_array_elements`` is
+      cut to that length and ``error`` says so. ``data`` is what every other client gets,
+      and a frame with no such value has no ``numbers`` key.
     - ``{"type": "heartbeat", "timestamp": T, "backend": "simulation", "label": L, "notice": N,
       "binding": B, "reachable": R, "writes": W}`` -- the first frame of every socket, then
       every ``heartbeat_interval_s``, and at once when the connector's statement changes.
       ``label``, ``notice`` and ``binding`` are the connector's identity, ``reachable`` and
       ``writes`` its statement (see `ConnectorStatement`); each is ``null`` when the
       connector makes no claim.
-    - ``{"type": "pong", "timestamp": T}``
+    - ``{"type": "pong", "timestamp": T}`` -- the messages of one socket are handled in
+      order, so it follows what the server sends at once for every message before its ping.
     - ``{"type": "flush", "timestamp": T}`` -- never sent on this socket. The broker
       sends it after every flush only to an in-process channel that sets
       ``wants_flush_marker`` (see `ClientChannel`), so that channel knows every
@@ -90,7 +101,7 @@ async def ws_pvs(websocket: WebSocket, broker: PVBrokerDep) -> None:
             if isinstance(message, PingMessage):
                 await websocket.send_json({"type": "pong", "timestamp": time.time()})
             elif message.type == "subscribe":
-                await broker.subscribe(client_id, message.pv_names)
+                await broker.subscribe(client_id, message.pv_names, char_arrays=message.char_arrays)
             else:  # unsubscribe
                 await broker.unsubscribe(client_id, message.pv_names)
     except WebSocketDisconnect:

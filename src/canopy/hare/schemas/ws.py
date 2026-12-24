@@ -22,10 +22,16 @@ class SubscribeMessage(CanopyModel):
 
     ``pvNames`` is a list of strings: a bare string is rejected (not exploded
     into per-character PVs), and non-string elements are rejected.
+
+    A ``subscribe`` may carry ``"charArrays": "numbers"``: the named PVs are then
+    held in the numbers form, whose frames also carry a CA CHAR array's bytes in
+    ``numbers[pv]``. A later ``subscribe`` without it sets them back to the
+    default form. ``unsubscribe`` ignores it.
     """
 
     type: Literal["subscribe", "unsubscribe"]
     pv_names: list[str] = []
+    char_arrays: Literal["numbers"] | None = None
 
 
 class PingMessage(CanopyModel):

@@ -37,6 +37,7 @@ curl -H "X-API-Key: dev" http://localhost:8000/hare/v1/pvs/TEST:SINE
 | `tsNs` | int | IOC timestamp in epoch nanoseconds |
 | `connected` | bool | `false` when the channel is disconnected |
 | `error` | string \| null | Connector error detail, when there is one |
+| `charArray` | bool | Present, and `true`, only when the value is a Channel Access CHAR array. `value` is then its text, cut at the first NUL, or its numbers when `CANOPY_EPICS__CHAR_ARRAY_AS_STRING` is `false` |
 
 ## GET /hare/v1/pvs/{pv}/describe
 
