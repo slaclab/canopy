@@ -134,9 +134,9 @@ is not held until a server comes back:
   Access a refused write also restarts the search for the server, but only if the
   last one was started more than `CANOPY_EPICS__CA_TIMEOUT_S` (5 s) ago.
 - A channel that was connected before, is lost now and is not monitored gets
-  `CANOPY_EPICS__PUT_ANSWER_TIMEOUT_S` (default 1 s) to connect again and answer,
-  whatever `timeout` the request has. So a write can land up to that long after a
-  server has returned. If the channel does not connect, the write is refused with
+  `CANOPY_EPICS__PUT_ANSWER_TIMEOUT_S` (default 1 s) to connect again and answer. A
+  shorter `timeout` in the request shortens that, a longer one does not extend it. So
+  a write can land up to that long after a server has returned. If the channel does not connect, the write is refused with
   "the channel is not connected" (over PV Access: "the server did not answer a read").
   Over Channel Access it is refused at once if it was searched for anew within the
   last `CANOPY_EPICS__CA_TIMEOUT_S`, or if `CANOPY_EPICS__CA_RECONNECT_S` is `0`.
@@ -149,8 +149,10 @@ is not held until a server comes back:
     - a field used for the first time, even if its record is monitored: `X.PROC` and
       `X.VAL` are channels of their own.
 - Just before every write, also with `wait: false`, the server has to answer a
-  read within `CANOPY_EPICS__PUT_ANSWER_TIMEOUT_S`. A hung server does not, and the
-  write is refused.
+  read within `CANOPY_EPICS__PUT_ANSWER_TIMEOUT_S`, or within the request's `timeout`
+  if that is shorter. A hung server does not, and the write is refused. The first
+  write to a PV Access channel that has not been connected since Canopy started is
+  the exception: connecting and answering together get `CANOPY_EPICS__PVA_TIMEOUT_S`.
 - A Channel Access channel that allows writes but denies reads cannot answer, so
   every write to it is refused, with "the read before it failed: ... Read access
   denied".
