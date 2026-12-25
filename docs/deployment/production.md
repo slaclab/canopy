@@ -52,6 +52,7 @@ they live in a `.env` file next to it, which compose reads both for its own
 | `EPICS_CA_SERVER_PORT`, `EPICS_PVA_SERVER_PORT`, ... | If non-default | Any other standard EPICS variable your network needs |
 | `CANOPY_EPICS__CA_TIMEOUT_S`, `CANOPY_EPICS__PVA_TIMEOUT_S` | No | EPICS backend tuning. Default 5 s each |
 | `CANOPY_EPICS__CA_RECONNECT_S` | No | Re-search period for a lost CA channel. Default 15 s; `0` leaves it to libca |
+| `CANOPY_EPICS__PUT_ANSWER_TIMEOUT_S` | No | How long a server may take to answer the read before every write, and a lost, unmonitored channel to connect again for it; after that the write is refused. Default 1 s, must be above 0 |
 | `CANOPY_DEBUG` | No | Keep `false` (the default) in production |
 | `CANOPY_ELOG__*` | No | E-log posting for client apps: the provider, its base URL, and one e-log application token per app. Leave unset and clients hide "Post to e-log". With it set, cap the request body in the proxy in front of Canopy, which has no limit of its own. See [E-log](../elog/index.md) |
 

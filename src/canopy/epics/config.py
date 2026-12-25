@@ -86,6 +86,11 @@ class EpicsConfig(BaseSettings):
     # at most once per `ca_timeout_s`. Only channels seen connected are dropped.
     # 0 leaves lost channels to libca.
     ca_reconnect_s: float = 15.0
+    # How long the server may take to answer the read that precedes every write, over
+    # either protocol. Without an answer the write is refused, so that it cannot wait
+    # in the connection of a hung server and land when that goes on. A lost channel
+    # that nobody monitors has to connect again within the same time.
+    put_answer_timeout_s: float = Field(default=1.0, gt=0)
     # Treat a CA DBR_CHAR array as a string rather than a numeric waveform.
     char_array_as_string: bool = True
 

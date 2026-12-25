@@ -21,6 +21,20 @@ from canopy.epics.backends.epics_backend import EpicsConnector
 DBR_STRING, DBR_INT, DBR_ENUM, DBR_CHAR, DBR_DOUBLE = 0, 1, 3, 4, 6
 
 
+@pytest.fixture(autouse=True)
+def _no_channel_behind_faked_writes(monkeypatch):
+    """Skip the check of the channel before a write.
+
+    The tests here replace the aioca calls, so no channel stands behind a name. The check
+    has its own tests in ``tests/canopy/epics``, against a soft IOC.
+    """
+
+    async def unchecked(self, pv, name, timeout):
+        return timeout
+
+    monkeypatch.setattr(EpicsConnector, "_ca_await_answer", unchecked)
+
+
 class FakeAug:
     """Stand-in for an aioca augmented value: it *is* the value (via ``tolist()``)
     and carries the CA metadata attributes the connector reads."""
