@@ -1,0 +1,527 @@
+{
+  "description": "Frames of the Hare WebSocket for Channel Access CHAR arrays, as two clients of the same PVs receive them. The numbers client subscribes with `charArrays: \"numbers\"`: its frames also carry the bytes of each CHAR array under `numbers`. The default client subscribes without it. Every payload of a CHAR array, its text included, has `charArray: true`; no other payload has the key. CHAR:TEXT is a CHAR array with an embedded NUL, CHAR:LONG a CHAR array longer than the server's limit of 8 elements (max_array_elements), WAVE:NUM a numeric waveform. Both clients get an initial frame and a diff; the numbers client then subscribes again without the option and both get one more diff. Recorded from the server by tests/canopy/hare/test_char_arrays.py: run it with CANOPY_RECORD_VECTORS=1 to record again, do not edit by hand.",
+  "maxArrayElements": 8,
+  "subscribe": {
+    "numbers": {
+      "type": "subscribe",
+      "pvNames": [
+        "CHAR:TEXT",
+        "CHAR:LONG",
+        "WAVE:NUM"
+      ],
+      "charArrays": "numbers"
+    },
+    "default": {
+      "type": "subscribe",
+      "pvNames": [
+        "CHAR:TEXT",
+        "CHAR:LONG",
+        "WAVE:NUM"
+      ]
+    }
+  },
+  "defaultClient": {
+    "initial": {
+      "type": "initial",
+      "data": {
+        "CHAR:TEXT": {
+          "pv": "CHAR:TEXT",
+          "value": "hi",
+          "valueKind": "string",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000000000000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        },
+        "CHAR:LONG": {
+          "pv": "CHAR:LONG",
+          "value": "ABC",
+          "valueKind": "string",
+          "severity": "MINOR",
+          "alarmStatus": 4,
+          "tsNs": 1700000000000000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        },
+        "WAVE:NUM": {
+          "pv": "WAVE:NUM",
+          "value": [
+            1.5,
+            2.5,
+            3.5
+          ],
+          "valueKind": "waveform",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000000000000000,
+          "connected": true,
+          "error": null
+        }
+      },
+      "meta": {
+        "CHAR:TEXT": {
+          "pv": "CHAR:TEXT",
+          "valueKind": "string",
+          "units": null,
+          "precision": 0,
+          "description": null,
+          "enumChoices": null,
+          "displayLow": null,
+          "displayHigh": null,
+          "controlLow": null,
+          "controlHigh": null,
+          "warningLow": null,
+          "warningHigh": null,
+          "alarmLow": null,
+          "alarmHigh": null,
+          "writable": true,
+          "form": null
+        },
+        "CHAR:LONG": {
+          "pv": "CHAR:LONG",
+          "valueKind": "string",
+          "units": null,
+          "precision": 0,
+          "description": null,
+          "enumChoices": null,
+          "displayLow": null,
+          "displayHigh": null,
+          "controlLow": null,
+          "controlHigh": null,
+          "warningLow": null,
+          "warningHigh": null,
+          "alarmLow": null,
+          "alarmHigh": null,
+          "writable": true,
+          "form": null
+        },
+        "WAVE:NUM": {
+          "pv": "WAVE:NUM",
+          "valueKind": "waveform",
+          "units": null,
+          "precision": 0,
+          "description": null,
+          "enumChoices": null,
+          "displayLow": null,
+          "displayHigh": null,
+          "controlLow": null,
+          "controlHigh": null,
+          "warningLow": null,
+          "warningHigh": null,
+          "alarmLow": null,
+          "alarmHigh": null,
+          "writable": true,
+          "form": null
+        }
+      },
+      "count": 3
+    },
+    "diff": {
+      "type": "diff",
+      "data": {
+        "CHAR:TEXT": {
+          "pv": "CHAR:TEXT",
+          "value": "ok",
+          "valueKind": "string",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000001500000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        },
+        "CHAR:LONG": {
+          "pv": "CHAR:LONG",
+          "value": "ZYXWVUTSR",
+          "valueKind": "string",
+          "severity": "MAJOR",
+          "alarmStatus": 3,
+          "tsNs": 1700000001500000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        },
+        "WAVE:NUM": {
+          "pv": "WAVE:NUM",
+          "value": [
+            4.0,
+            5.0,
+            6.0
+          ],
+          "valueKind": "waveform",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000001500000000,
+          "connected": true,
+          "error": null
+        }
+      },
+      "count": 3,
+      "timestamp": 1700000100.0
+    },
+    "secondDiff": {
+      "type": "diff",
+      "data": {
+        "CHAR:TEXT": {
+          "pv": "CHAR:TEXT",
+          "value": "a",
+          "valueKind": "string",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000002000000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        }
+      },
+      "count": 1,
+      "timestamp": 1700000100.0
+    }
+  },
+  "numbersClient": {
+    "initial": {
+      "type": "initial",
+      "data": {
+        "CHAR:TEXT": {
+          "pv": "CHAR:TEXT",
+          "value": "hi",
+          "valueKind": "string",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000000000000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        },
+        "CHAR:LONG": {
+          "pv": "CHAR:LONG",
+          "value": "ABC",
+          "valueKind": "string",
+          "severity": "MINOR",
+          "alarmStatus": 4,
+          "tsNs": 1700000000000000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        },
+        "WAVE:NUM": {
+          "pv": "WAVE:NUM",
+          "value": [
+            1.5,
+            2.5,
+            3.5
+          ],
+          "valueKind": "waveform",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000000000000000,
+          "connected": true,
+          "error": null
+        }
+      },
+      "meta": {
+        "CHAR:TEXT": {
+          "pv": "CHAR:TEXT",
+          "valueKind": "string",
+          "units": null,
+          "precision": 0,
+          "description": null,
+          "enumChoices": null,
+          "displayLow": null,
+          "displayHigh": null,
+          "controlLow": null,
+          "controlHigh": null,
+          "warningLow": null,
+          "warningHigh": null,
+          "alarmLow": null,
+          "alarmHigh": null,
+          "writable": true,
+          "form": null
+        },
+        "CHAR:LONG": {
+          "pv": "CHAR:LONG",
+          "valueKind": "string",
+          "units": null,
+          "precision": 0,
+          "description": null,
+          "enumChoices": null,
+          "displayLow": null,
+          "displayHigh": null,
+          "controlLow": null,
+          "controlHigh": null,
+          "warningLow": null,
+          "warningHigh": null,
+          "alarmLow": null,
+          "alarmHigh": null,
+          "writable": true,
+          "form": null
+        },
+        "WAVE:NUM": {
+          "pv": "WAVE:NUM",
+          "valueKind": "waveform",
+          "units": null,
+          "precision": 0,
+          "description": null,
+          "enumChoices": null,
+          "displayLow": null,
+          "displayHigh": null,
+          "controlLow": null,
+          "controlHigh": null,
+          "warningLow": null,
+          "warningHigh": null,
+          "alarmLow": null,
+          "alarmHigh": null,
+          "writable": true,
+          "form": null
+        }
+      },
+      "count": 3,
+      "numbers": {
+        "CHAR:TEXT": {
+          "pv": "CHAR:TEXT",
+          "value": [
+            104,
+            105,
+            0,
+            120,
+            121,
+            0,
+            0,
+            0
+          ],
+          "valueKind": "waveform",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000000000000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        },
+        "CHAR:LONG": {
+          "pv": "CHAR:LONG",
+          "value": [
+            65,
+            66,
+            67,
+            0,
+            200,
+            255,
+            70,
+            71
+          ],
+          "valueKind": "waveform",
+          "severity": "MINOR",
+          "alarmStatus": 4,
+          "tsNs": 1700000000000000000,
+          "connected": true,
+          "error": "array truncated to 8 of 9 elements",
+          "charArray": true
+        }
+      }
+    },
+    "diff": {
+      "type": "diff",
+      "data": {
+        "CHAR:TEXT": {
+          "pv": "CHAR:TEXT",
+          "value": "ok",
+          "valueKind": "string",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000001500000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        },
+        "CHAR:LONG": {
+          "pv": "CHAR:LONG",
+          "value": "ZYXWVUTSR",
+          "valueKind": "string",
+          "severity": "MAJOR",
+          "alarmStatus": 3,
+          "tsNs": 1700000001500000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        },
+        "WAVE:NUM": {
+          "pv": "WAVE:NUM",
+          "value": [
+            4.0,
+            5.0,
+            6.0
+          ],
+          "valueKind": "waveform",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000001500000000,
+          "connected": true,
+          "error": null
+        }
+      },
+      "count": 3,
+      "timestamp": 1700000100.0,
+      "numbers": {
+        "CHAR:TEXT": {
+          "pv": "CHAR:TEXT",
+          "value": [
+            111,
+            107,
+            0,
+            33,
+            0,
+            0,
+            0,
+            0
+          ],
+          "valueKind": "waveform",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000001500000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        },
+        "CHAR:LONG": {
+          "pv": "CHAR:LONG",
+          "value": [
+            90,
+            89,
+            88,
+            87,
+            86,
+            85,
+            84,
+            83
+          ],
+          "valueKind": "waveform",
+          "severity": "MAJOR",
+          "alarmStatus": 3,
+          "tsNs": 1700000001500000000,
+          "connected": true,
+          "error": "array truncated to 8 of 9 elements",
+          "charArray": true
+        }
+      }
+    },
+    "downgradeInitial": {
+      "type": "initial",
+      "data": {
+        "CHAR:TEXT": {
+          "pv": "CHAR:TEXT",
+          "value": "ok",
+          "valueKind": "string",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000001500000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        },
+        "CHAR:LONG": {
+          "pv": "CHAR:LONG",
+          "value": "ZYXWVUTSR",
+          "valueKind": "string",
+          "severity": "MAJOR",
+          "alarmStatus": 3,
+          "tsNs": 1700000001500000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        },
+        "WAVE:NUM": {
+          "pv": "WAVE:NUM",
+          "value": [
+            4.0,
+            5.0,
+            6.0
+          ],
+          "valueKind": "waveform",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000001500000000,
+          "connected": true,
+          "error": null
+        }
+      },
+      "meta": {
+        "CHAR:TEXT": {
+          "pv": "CHAR:TEXT",
+          "valueKind": "string",
+          "units": null,
+          "precision": 0,
+          "description": null,
+          "enumChoices": null,
+          "displayLow": null,
+          "displayHigh": null,
+          "controlLow": null,
+          "controlHigh": null,
+          "warningLow": null,
+          "warningHigh": null,
+          "alarmLow": null,
+          "alarmHigh": null,
+          "writable": true,
+          "form": null
+        },
+        "CHAR:LONG": {
+          "pv": "CHAR:LONG",
+          "valueKind": "string",
+          "units": null,
+          "precision": 0,
+          "description": null,
+          "enumChoices": null,
+          "displayLow": null,
+          "displayHigh": null,
+          "controlLow": null,
+          "controlHigh": null,
+          "warningLow": null,
+          "warningHigh": null,
+          "alarmLow": null,
+          "alarmHigh": null,
+          "writable": true,
+          "form": null
+        },
+        "WAVE:NUM": {
+          "pv": "WAVE:NUM",
+          "valueKind": "waveform",
+          "units": null,
+          "precision": 0,
+          "description": null,
+          "enumChoices": null,
+          "displayLow": null,
+          "displayHigh": null,
+          "controlLow": null,
+          "controlHigh": null,
+          "warningLow": null,
+          "warningHigh": null,
+          "alarmLow": null,
+          "alarmHigh": null,
+          "writable": true,
+          "form": null
+        }
+      },
+      "count": 3
+    },
+    "downgradeDiff": {
+      "type": "diff",
+      "data": {
+        "CHAR:TEXT": {
+          "pv": "CHAR:TEXT",
+          "value": "a",
+          "valueKind": "string",
+          "severity": "NO_ALARM",
+          "alarmStatus": 0,
+          "tsNs": 1700000002000000000,
+          "connected": true,
+          "error": null,
+          "charArray": true
+        }
+      },
+      "count": 1,
+      "timestamp": 1700000100.0
+    }
+  }
+}

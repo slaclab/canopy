@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import Path, Security, APIRouter
 
-from canopy.contracts.pv import PVMeta, PVValue
+from canopy.contracts.pv import PVMeta, PVValue, CharArrayValue
 from canopy.core.security import require_read_access, require_write_access
 from canopy.hare.schemas.pv import PVWriteDTO, PVWriteResultDTO
 from canopy.hare.dependencies import PVBrokerDep
@@ -29,11 +29,12 @@ async def describe_pv(
 async def get_pv(
     pv: Annotated[str, Path(description="PV name; may carry a ca:// or pva:// prefix")],
     broker: PVBrokerDep,
-) -> PVValue:
+) -> CharArrayValue | PVValue:
     """Current value of a PV.
 
     Returns the cached value if the PV is actively monitored, otherwise issues a
-    one-shot read through the connector.
+    one-shot read through the connector. The body is the payload the WebSocket
+    carries in ``data``, so that of a Channel Access CHAR array has ``charArray: true``.
     """
     return await broker.get_value(pv)
 

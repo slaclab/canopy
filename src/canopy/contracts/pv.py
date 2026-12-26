@@ -17,6 +17,9 @@ EPICS type — the PV Access Normative-Type id or the Channel Access DBR type.
 """
 
 from enum import StrEnum
+from typing import Any, Literal
+
+from pydantic import PrivateAttr
 
 from canopy.contracts.base import CanopyModel
 from canopy.contracts.sample import AlarmSeverity
@@ -102,6 +105,69 @@ class PVValue(CanopyModel):
     ts_ns: int
     connected: bool = True
     error: str | None = None
+
+
+class CharArrayValue(PVValue):
+    """The value of a PV whose value is a Channel Access ``DBR_CHAR`` array.
+
+    `value` is the array's text, cut at the first NUL, or the numeric waveform when
+    the connector is configured to serve CHAR arrays so. The payload carries
+    ``charArray: true``, which tells that text from the value of a string PV; no
+    other payload has the key.
+
+    The array itself is kept beside the payload and never serialised with it. It
+    becomes numbers only when `numbers_payload` is first called, for a client that
+    subscribed with ``charArrays: "numbers"``.
+
+    Parameters
+    ----------
+    raw : bytes | list[int]
+        The array as the connector holds it, with no NUL cut, already cut to the
+        connector's ``max_array_elements``. A list may hold signed values.
+    raw_error : str | None, optional
+        The truncation diagnostic when `raw` was cut, as a numeric waveform
+        carries it.
+    **fields
+        The fields of `PVValue`.
+    """
+
+    char_array: Literal[True] = True
+
+    _raw: bytes | list[int] = PrivateAttr()
+    _raw_error: str | None = PrivateAttr()
+    _numbers_payload: dict | None = PrivateAttr(default=None)
+
+    def __init__(self, *, raw: bytes | list[int], raw_error: str | None = None, **fields: Any) -> None:
+        super().__init__(**fields)
+        self._raw = raw
+        self._raw_error = raw_error
+
+    @property
+    def raw(self) -> bytes | list[int]:
+        """The array as the connector holds it."""
+        return self._raw
+
+    def numbers(self) -> list[int]:
+        """The array converted to numbers, 0-255."""
+        if isinstance(self._raw, bytes):
+            return list(self._raw)
+        return [int(v) & 0xFF for v in self._raw]
+
+    def numbers_payload(self) -> dict:
+        """The wire payload in the numbers form.
+
+        The value's payload with ``value`` the list of bytes, ``valueKind``
+        ``waveform`` and ``error`` the array's own truncation diagnostic. Built
+        on the first call and shared by every caller, who must not change it.
+        """
+        if self._numbers_payload is None:
+            self._numbers_payload = {
+                **self.model_dump(by_alias=True),
+                "value": self.numbers(),
+                "valueKind": ValueKind.WAVEFORM.value,
+                "error": self._raw_error,
+            }
+        return self._numbers_payload
 
 
 class PVMeta(CanopyModel):
