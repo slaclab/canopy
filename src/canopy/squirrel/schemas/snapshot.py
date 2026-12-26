@@ -125,3 +125,29 @@ class ComparisonResultDTO(CanopyModel):
     differences: list[dict] = []
     match_count: int
     difference_count: int
+
+
+class ImportLineIssueDTO(CanopyModel):
+    """A problem with one NDJSON line; ``line`` is 1-based within the request body."""
+
+    line: int
+    reason: str
+
+
+class SnapshotImportResultDTO(CanopyModel):
+    """Result of one ``POST /_admin/snapshots/import`` batch.
+
+    ``invalid`` lines were not imported at all; ``warnings`` lines were, with a caveat.
+    Both lists are capped, while the counts are exact. ``snapshotIds`` are the snapshots
+    this batch wrote (or, on a dry run, would write).
+    """
+
+    imported: int
+    skipped_existing: int
+    invalid: int
+    values: int
+    skipped_values: int
+    dry_run: bool
+    invalid_lines: list[ImportLineIssueDTO] = []
+    warnings: list[ImportLineIssueDTO] = []
+    snapshot_ids: list[str] = []
