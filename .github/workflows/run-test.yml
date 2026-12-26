@@ -44,6 +44,10 @@ jobs:
     - name: Install dependencies
       run: uv sync --group dev --all-extras
 
+    # The contracts are declared in pyproject.toml ([tool.importlinter]).
+    - name: Check import contracts
+      run: uv run lint-imports
+
     # The perf bounds are for operator-class hardware, not a shared runner.
     - name: Test with pytest
       run: uv run coverage run -m pytest tests/ -v -m "not perf"
