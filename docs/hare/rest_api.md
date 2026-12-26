@@ -123,6 +123,54 @@ curl -X PUT -H "X-API-Key: dev" -H "Content-Type: application/json" \
 A non-2xx status signals failure — a rejected or timed-out write returns
 `502 pv_write_failed`.
 
+### A lost or silent channel
+
+With the `epics` backend a write is sent within a short, fixed time or refused. It
+is not held until a server comes back:
+
+- A monitored channel that is lost is refused at once, with "the channel is not
+  connected; nothing was written". A write works again once the channel has
+  reconnected, normally within a few seconds of the server's return. Over Channel
+  Access a refused write also restarts the search for the server, but only if the
+  last one was started more than `CANOPY_EPICS__CA_TIMEOUT_S` (5 s) ago.
+- A channel that was connected before, is lost now and is not monitored gets
+  `CANOPY_EPICS__PUT_ANSWER_TIMEOUT_S` (default 1 s) to connect again and answer. A
+  shorter `timeout` in the request shortens that, a longer one does not extend it. So
+  a write can land up to that long after a server has returned. If the channel does not connect, the write is refused with
+  "the channel is not connected" (over PV Access: "the server did not answer a read").
+  Over Channel Access it is refused at once if it was searched for anew within the
+  last `CANOPY_EPICS__CA_TIMEOUT_S`, or if `CANOPY_EPICS__CA_RECONNECT_S` is `0`.
+- A channel that has not been connected since Canopy started gets the connector's
+  connect timeout (`CANOPY_EPICS__CA_TIMEOUT_S` or `CANOPY_EPICS__PVA_TIMEOUT_S`,
+  5 s each), and the write is sent if the channel connects within it. A longer
+  `timeout` in the request does not extend it. Besides a PV used for the first time,
+  this is:
+    - a monitored PV whose server has been down since Canopy started;
+    - a field used for the first time, even if its record is monitored: `X.PROC` and
+      `X.VAL` are channels of their own.
+- Just before every write, also with `wait: false`, the server has to answer a
+  read within `CANOPY_EPICS__PUT_ANSWER_TIMEOUT_S`, or within the request's `timeout`
+  if that is shorter. A hung server does not, and the write is refused. The first
+  write to a PV Access channel that has not been connected since Canopy started is
+  the exception: connecting and answering together get `CANOPY_EPICS__PVA_TIMEOUT_S`.
+- A Channel Access channel that allows writes but denies reads cannot answer, so
+  every write to it is refused, with "the read before it failed: ... Read access
+  denied".
+
+What is not covered:
+
+- **A server that hangs, or a connection that fails, between that answer and the
+  write.** The value has already been sent and cannot be recalled. The error says
+  that the write "was sent but not confirmed, and may still take effect"; read the
+  PV before you retry. A Channel Access write with `wait: false` asks for no reply,
+  so its answer is a `200` in this case too.
+- **A hung IOC behind a Channel Access gateway.** The gateway answers the read from
+  its own cache, unless it runs with `-no_cache`, so the write is sent and can take
+  effect when the IOC goes on. The answer is the same as in the case above, a `200`
+  with `wait: false` included. Canopy cannot tell a gateway from an IOC.
+- **A client that gives up first.** Closing the request does not withdraw the write:
+  one that still waits for its channel to connect is sent if it does.
+
 ## GET /hare/v1/health/summary
 
 The broker's rollup. Requires the `read` scope.

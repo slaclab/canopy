@@ -15,8 +15,8 @@ import math
 import time
 import asyncio
 import logging
+import threading
 from typing import Any
-from dataclasses import dataclass
 from collections.abc import Mapping
 
 from aioca import (
@@ -30,6 +30,7 @@ from aioca import (
     camonitor,
 )
 from p4p.client.asyncio import Context as P4PContext
+from p4p.client.asyncio import RemoteError
 
 from canopy.epics.base import (
     ALARM_STATUS_CODES,
@@ -50,6 +51,11 @@ logger = logging.getLogger(__name__)
 _DBR_STRING = 0
 _DBR_ENUM = 3
 _DBR_CHAR = 4
+
+# CA library codes: the channel state of a connected channel, and the results of a
+# request that got no reply (ECA_TIMEOUT, ECA_DISCONN).
+_CA_CONNECTED = 2
+_CA_NO_REPLY = {80, 192}
 
 # PV Access Normative-Type short names
 _PVA_KINDS = {
@@ -142,6 +148,13 @@ def _alarm_status(raw) -> int | None:
         return None
 
 
+def _unconfirmed(protocol: str, pv: str, reason: object) -> str:
+    """The error of a write that was sent and got no reply."""
+    return (
+        f"{protocol} write to {pv} was sent but not confirmed, and may still take effect: {str(reason) or 'no reply'}"
+    )
+
+
 def _pva_get(value, field):
     """``value.get(field)`` that returns None for a missing/odd field."""
     try:
@@ -214,6 +227,7 @@ class EpicsConnector:
         char_array_as_string: bool = True,
         max_array_elements: int = 100_000,
         ca_reconnect_s: float = 15.0,
+        put_answer_timeout_s: float = 1.0,
     ) -> None:
         self._ca_timeout = ca_timeout_s
         self._pva_timeout = pva_timeout_s
@@ -221,6 +235,7 @@ class EpicsConnector:
         self._char_array_as_string = char_array_as_string
         self._max_array_elements = max_array_elements
         self._ca_reconnect = ca_reconnect_s
+        self._put_answer = put_answer_timeout_s
         self._loop: asyncio.AbstractEventLoop | None = None
         self._pva_context = None
         # Channel Access reconnection (see `_ca_search_afresh`), all keyed by bare PV
@@ -232,6 +247,9 @@ class EpicsConnector:
         self._ca_searched: dict[str, float] = {}
         self._ca_watchers: dict[str, asyncio.TimerHandle] = {}
         self._ca_closed = False
+        # PV Access names seen connected, and the open monitors of each that report it lost.
+        self._pva_seen: set[str] = set()
+        self._pva_lost: dict[str, set[_PvaSubscription]] = {}
 
     @classmethod
     def from_config(cls, cfg) -> "EpicsConnector":
@@ -242,6 +260,7 @@ class EpicsConnector:
             char_array_as_string=cfg.char_array_as_string,
             max_array_elements=cfg.max_array_elements,
             ca_reconnect_s=cfg.ca_reconnect_s,
+            put_answer_timeout_s=cfg.put_answer_timeout_s,
         )
 
     async def start(self) -> None:
@@ -476,6 +495,7 @@ class EpicsConnector:
             value = await asyncio.wait_for(ctx.get(stripped), timeout=t)
         except Exception as exc:
             return self._disconnected(pv, str(exc))
+        self._pva_seen.add(stripped)
         return self._pva_to_pvvalue(pv, value)
 
     # --- writes ---------------------------------------------------------- #
@@ -491,13 +511,85 @@ class EpicsConnector:
         origin: Mapping[str, Any] | None = None,
         confirmed: bool = False,
     ) -> None:
-        """Write `value` to `pv`, routed by protocol prefix. `binding`, `origin` and `confirmed` are accepted and ignored."""
+        """Write `value` to `pv`, routed by protocol prefix. `binding`, `origin` and `confirmed` are accepted and ignored.
+
+        A write is sent now or not at all: held until a lost server is back, it would
+        reach a machine that has just returned. So a channel seen connected before and
+        lost now is refused at once if it is monitored. Without a monitor the server may
+        be back unnoticed, so the channel gets ``put_answer_timeout_s`` to connect and
+        answer if the write starts a new search for it. One never seen connected gets
+        the connector's connect timeout and not a longer `timeout`. The server has to
+        answer a read within ``put_answer_timeout_s`` just before the write goes out.
+        A hung server is not found otherwise: its connection stays open, and what is
+        sent waits there until the server goes on.
+
+        What stays open is a server that hangs between that answer and the write. The
+        value is then on its way and cannot be recalled, and the error says that it
+        may still take effect.
+        """
         validate_pv_name(pv)
         protocol, stripped = parse_pv_name(pv)
         if protocol == "pva":
             await self._put_pva(pv, stripped, value, timeout, wait)
         else:
+            timeout = await self._ca_await_answer(pv, stripped, timeout)
             await self._put_ca(pv, stripped, value, timeout, wait)
+
+    async def _ca_await_answer(self, pv: str, name: str, timeout: float | None) -> float:
+        """Refuse a write unless the channel is connected and its IOC answers a read now.
+
+        Returns
+        -------
+        float
+            What is left of `timeout` for the write itself.
+
+        Raises
+        ------
+        PVWriteFailed
+            The channel is not connected, or the IOC did not answer in time.
+        """
+        started = time.monotonic()
+        t = timeout if timeout is not None else self._ca_timeout
+        searched = self._ca_search_afresh(name, min_age_s=self._ca_timeout)
+        try:
+            limit = self._put_answer
+            # Opens the channel if there is none, so a refused write starts the search for it too.
+            if not await self._ca_is_connected(name):
+                seen = name in self._ca_seen
+                # A monitor tells that the channel is down now, and brings it back itself.
+                if seen and (not searched or self._ca_monitors.get(name)):
+                    raise PVWriteFailed(f"CA write to {pv} refused: the channel is not connected; nothing was written")
+                # The IOC may be back long since, and only libca's rare searches missed it: a
+                # search started just now finds it in no time.
+                connect = min(t, self._put_answer if seen else self._ca_timeout)
+                if not (await cainfo(name, timeout=connect, throw=False)).ok:
+                    raise PVWriteFailed(
+                        f"CA write to {pv} refused: the channel is not connected after {connect:g} s; nothing was written"
+                    )
+                if seen:
+                    # Connecting and answering share the time, as they do over PV Access.
+                    limit = max(limit - (time.monotonic() - started), 0.0)
+            self._ca_seen.add(name)
+            limit = min(limit, max(t - (time.monotonic() - started), 0.0))
+            answer = await caget(name, count=1, timeout=limit, throw=False)
+            if not getattr(answer, "ok", True):
+                if answer.errorcode in _CA_NO_REPLY:
+                    raise PVWriteFailed(f"CA write to {pv} refused: the IOC did not answer a read within {limit:.3g} s")
+                raise PVWriteFailed(f"CA write to {pv} refused: the read before it failed: {answer}")
+            # aioca would hold the write for a channel lost since. Nothing between here
+            # and its call of libca gives way to the loop.
+            if not await self._ca_is_connected(name):
+                raise PVWriteFailed(f"CA write to {pv} refused: the channel is not connected; nothing was written")
+        except PVWriteFailed:
+            raise
+        except Exception as exc:
+            raise PVWriteFailed(f"CA write to {pv} refused: {exc}") from exc
+        return max(t - (time.monotonic() - started), 0.0)
+
+    @staticmethod
+    async def _ca_is_connected(name: str) -> bool:
+        """The CA library's own state of the channel, which is opened if there is none."""
+        return (await cainfo(name, wait=False, timeout=None)).state == _CA_CONNECTED
 
     async def _put_ca(self, pv: str, stripped: str, value: PVWriteValue, timeout: float | None, wait: bool) -> None:
         t = timeout if timeout is not None else self._ca_timeout
@@ -507,16 +599,46 @@ class EpicsConnector:
         except Exception as exc:
             raise PVWriteFailed(f"CA write to {pv} failed: {exc}") from exc
         if not getattr(result, "ok", True):
+            if getattr(result, "errorcode", None) in _CA_NO_REPLY:
+                raise PVWriteFailed(_unconfirmed("CA", pv, result))
             raise PVWriteFailed(f"CA write to {pv} failed: {result}")
         self._ca_seen.add(stripped)
 
     async def _put_pva(self, pv: str, stripped: str, value: PVWriteValue, timeout: float | None, wait: bool) -> None:
         t = timeout if timeout is not None else self._pva_timeout
+        if self._pva_lost.get(stripped):
+            raise PVWriteFailed(f"PVA write to {pv} refused: the channel is not connected; nothing was written")
+        # p4p connects, reads the value, has `fill` put the new one in, and sends it. It
+        # tells no channel state, so a lost channel without a monitor is found by the
+        # missing answer too.
+        seen = stripped in self._pva_seen
+        limit = min(t, self._put_answer if seen else self._pva_timeout)
+        started = time.monotonic()
+        fill = _PvaFill(value)
+        put = None
         try:
-            ctx = self._get_pva_context()
-            await asyncio.wait_for(ctx.put(stripped, value, wait=wait), timeout=t)
+            put = asyncio.ensure_future(self._get_pva_context().put(stripped, fill, wait=wait))
+            await asyncio.wait({put}, timeout=limit)
+            if not put.done() and fill.give_up():
+                raise PVWriteFailed(
+                    f"PVA write to {pv} refused: the server did not answer a read within {limit:g} s"
+                    if seen
+                    else f"PVA write to {pv} refused: the channel is not connected after {limit:g} s; nothing was written"
+                )
+            await asyncio.wait_for(put, timeout=max(t - (time.monotonic() - started), 0.0))
+        except PVWriteFailed:
+            raise
         except Exception as exc:
-            raise PVWriteFailed(f"PVA write to {pv} failed: {exc}") from exc
+            # Once the value is out, only the server's own answer says that it had no effect.
+            if fill.give_up() or isinstance(exc, RemoteError):
+                raise PVWriteFailed(f"PVA write to {pv} failed: {str(exc) or 'no reply'}") from exc
+            raise PVWriteFailed(_unconfirmed("PVA", pv, exc)) from exc
+        finally:
+            # Whatever ends this early, a cancelled request included: what was not sent stays unsent.
+            fill.give_up()
+            if put is not None:
+                put.cancel()
+        self._pva_seen.add(stripped)
 
     # --- metadata (describe) --------------------------------------------- #
 
@@ -650,6 +772,7 @@ class EpicsConnector:
         # p4p's asyncio Context requires a coroutine callback and invokes it on the
         # loop thread, so on_event can be called directly without marshaling.
         connected_once = False
+        subscription = _PvaSubscription(self._pva_lost, stripped)
 
         async def callback(value):
             nonlocal connected_once
@@ -663,16 +786,19 @@ class EpicsConnector:
                     # subscribe. Only report drops once we've actually connected.
                     if not connected_once:
                         return
+                    subscription.mark(lost=True)
                     pvvalue = self._disconnected(pv, str(value))
                 else:
                     connected_once = True
+                    self._pva_seen.add(stripped)
+                    subscription.mark(lost=False)
                     pvvalue = self._pva_to_pvvalue(pv, value)
                 on_event(pvvalue)
             except Exception:
                 logger.exception("PVA monitor callback for %s failed", pv)
 
-        monitor = ctx.monitor(stripped, callback, notify_disconnect=True)
-        return _PvaSubscription(monitor)
+        subscription.sub = ctx.monitor(stripped, callback, notify_disconnect=True)
+        return subscription
 
     # --- conversions ----------------------------------------------------- #
 
@@ -837,6 +963,37 @@ class EpicsConnector:
         )
 
 
+class _PvaFill:
+    """Puts the value into a p4p put just before p4p sends it, unless the put was given up.
+
+    p4p calls this on a thread of its own, once the channel is connected and the server
+    has answered the read that precedes the write. The lock makes "sent" and "given up"
+    exclude each other, so no value goes out after the client was told that it did not.
+    """
+
+    def __init__(self, value: PVWriteValue) -> None:
+        self._value = value
+        self._lock = threading.Lock()
+        self._given_up = False
+        self._sent = False
+
+    def __call__(self, structure) -> None:
+        with self._lock:
+            # p4p starts a put again on a new connection, but the first server may have taken it.
+            if self._sent:
+                raise RuntimeError("the connection was lost before the reply")
+            if self._given_up:
+                raise RuntimeError("the write was given up")
+            structure.value = self._value
+            self._sent = True
+
+    def give_up(self) -> bool:
+        """Keep the value from being sent. False when it already was."""
+        with self._lock:
+            self._given_up = True
+            return not self._sent
+
+
 class _CaSubscription:
     """One Channel Access monitor whose aioca subscription can be replaced.
 
@@ -894,11 +1051,35 @@ class _CaSubscription:
         self.detach()
 
 
-@dataclass
 class _PvaSubscription:
-    sub: object
+    """One PV Access monitor, listed among its PV's lost ones while it reports a disconnect.
+
+    Parameters
+    ----------
+    lost : dict
+        The connector's monitors that report their channel lost, keyed by bare PV name.
+    name : str
+        Bare PV name of the monitor.
+    """
+
+    def __init__(self, lost: dict[str, set["_PvaSubscription"]], name: str) -> None:
+        self._lost = lost
+        self._name = name
+        self._closed = False
+        self.sub = None
+
+    def mark(self, *, lost: bool) -> None:
+        """Say whether the channel is lost. A closed monitor no longer knows, and says nothing."""
+        if lost and not self._closed:
+            self._lost.setdefault(self._name, set()).add(self)
+        elif self._name in self._lost:
+            self._lost[self._name].discard(self)
+            if not self._lost[self._name]:
+                del self._lost[self._name]
 
     async def close(self) -> None:
+        self._closed = True
+        self.mark(lost=False)
         try:
             self.sub.close()
         except Exception:
