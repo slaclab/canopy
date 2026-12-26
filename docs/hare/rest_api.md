@@ -105,7 +105,7 @@ curl -X PUT -H "X-API-Key: dev" -H "Content-Type: application/json" \
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `value` | number \| bool \| string \| array of scalars | required | The value to write |
+| `value` | number \| bool \| string \| array of scalars | required | The value to write. A string written to a Channel Access CHAR array is sent as its characters (Latin-1); one that does not fit is refused with `502 pv_write_failed`, not cut |
 | `wait` | bool | `true` | Block until the IOC processes the write (put-with-callback). With `wait: true`, a `200` means the value landed. `false` submits without waiting for record processing |
 | `timeout` | number \| null | `null` | Per-write timeout in seconds (must be positive); `null` uses the connector default |
 | `binding` | string \| null | `null` | The connector binding the issuing screen was shown (the heartbeat's `binding`). A connector that can switch what it is connected to may refuse a write naming another; the built-in backends ignore it |

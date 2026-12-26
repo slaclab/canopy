@@ -120,6 +120,21 @@ def _decode_char_array(values) -> str:
     return raw.split(b"\x00", 1)[0].decode("latin-1", errors="replace")
 
 
+def _encode_char_array(text: str, room: int) -> list[int]:
+    """The bytes that write `text` to a CA DBR_CHAR array with room for `room` characters:
+    Latin-1, as the read side decodes it, and a NUL after the last character where one fits.
+
+    Raises
+    ------
+    ValueError
+        `text` is longer than `room` or has a character outside Latin-1.
+    """
+    raw = text.encode("latin-1")
+    if len(raw) > room:
+        raise ValueError(f"the text has {len(raw)} characters and the array holds {room}")
+    return list(raw + b"\x00")[:room]
+
+
 def _alarm_status(raw) -> int | None:
     """Coerce a backend-supplied integer alarm field into an ``int``.
 
@@ -503,12 +518,37 @@ class EpicsConnector:
         t = timeout if timeout is not None else self._ca_timeout
         self._ca_search_afresh(stripped, min_age_s=self._ca_timeout)
         try:
-            result = await caput(stripped, value, wait=wait, timeout=t, throw=False)
+            if isinstance(value, str):
+                result = await self._caput_text(stripped, value, wait=wait, timeout=t)
+            else:
+                result = await caput(stripped, value, wait=wait, timeout=t, throw=False)
         except Exception as exc:
             raise PVWriteFailed(f"CA write to {pv} failed: {exc}") from exc
         if not getattr(result, "ok", True):
             raise PVWriteFailed(f"CA write to {pv} failed: {result}")
         self._ca_seen.add(stripped)
+
+    @staticmethod
+    async def _caput_text(name: str, text: str, *, wait: bool, timeout: float):
+        """Write `text` to `name` within `timeout`, as its characters if the channel is a CHAR array.
+
+        aioca sends any text as an EPICS string, which the IOC converts to the
+        channel's type. That suits every type but a CHAR array: there the IOC parses
+        the text as a number, so "12abc" would leave the single byte 12.
+        """
+        started = time.monotonic()
+        # Waits for the connection; the type and size are then known without asking the IOC.
+        info = await cainfo(name, timeout=timeout, throw=False)
+        if not getattr(info, "ok", True):
+            return info
+        left = max(timeout - (time.monotonic() - started), 0.0)
+        if info.datatype == _DBR_CHAR and info.count > 1:
+            # A name ending in "$" is a string field served as a CHAR array. Its last
+            # element is the IOC's own NUL, and aioca takes its values for text unless
+            # the type is named.
+            data = _encode_char_array(text, info.count - 1 if name.endswith("$") else info.count)
+            return await caput(name, data, datatype=_DBR_CHAR, wait=wait, timeout=left, throw=False)
+        return await caput(name, text, wait=wait, timeout=left, throw=False)
 
     async def _put_pva(self, pv: str, stripped: str, value: PVWriteValue, timeout: float | None, wait: bool) -> None:
         t = timeout if timeout is not None else self._pva_timeout

@@ -6,6 +6,8 @@ dispatch + conversion logic is tested deterministically, without a live IOC.
 Live CA is covered end-to-end by ``scripts/verify_epics.py``.
 """
 
+from types import SimpleNamespace
+
 import pytest
 
 pytest.importorskip("aioca")
@@ -193,6 +195,70 @@ async def test_put_ca_honors_timeout_and_wait(monkeypatch):
     _, _, kwargs = calls[0]
     assert kwargs["timeout"] == 0.5
     assert kwargs["wait"] is False
+
+
+def _fake_cainfo(*, datatype=DBR_DOUBLE, count=1, ok=True):
+    async def fake_cainfo(name, **kwargs):
+        return SimpleNamespace(ok=ok, datatype=datatype, count=count) if ok else FakeCANothing(ok=False)
+
+    return fake_cainfo
+
+
+async def test_put_ca_text_to_a_char_array_sends_its_bytes(monkeypatch):
+    calls = []
+    monkeypatch.setattr(epics_backend, "caput", _fake_caput(calls))
+    monkeypatch.setattr(epics_backend, "cainfo", _fake_cainfo(datatype=DBR_CHAR, count=16))
+    await _conn().put("PV:X", "12abc", timeout=5.0, wait=False)
+    ((name, value, kwargs),) = calls
+    assert (name, value) == ("PV:X", list(b"12abc\0"))
+    assert kwargs["datatype"] == DBR_CHAR
+    assert kwargs["wait"] is False
+    assert 0 < kwargs["timeout"] <= 5.0
+
+
+@pytest.mark.parametrize(
+    "datatype,count", [(DBR_STRING, 1), (DBR_STRING, 4), (DBR_ENUM, 1), (DBR_DOUBLE, 1), (DBR_DOUBLE, 4), (DBR_CHAR, 1)]
+)
+async def test_put_ca_text_to_any_other_channel_is_sent_as_it_is(monkeypatch, datatype, count):
+    calls = []
+    monkeypatch.setattr(epics_backend, "caput", _fake_caput(calls))
+    monkeypatch.setattr(epics_backend, "cainfo", _fake_cainfo(datatype=datatype, count=count))
+    await _conn().put("PV:X", "12abc")
+    ((_, value, kwargs),) = calls
+    assert value == "12abc"
+    assert set(kwargs) == {"wait", "timeout", "throw"}
+
+
+@pytest.mark.parametrize("value", [65, 2.5, True, [1, 2], ["a", "b"]])
+async def test_put_ca_other_values_are_sent_without_asking_the_type(monkeypatch, value):
+    calls = []
+
+    async def no_cainfo(name, **kwargs):
+        raise AssertionError("cainfo was called")
+
+    monkeypatch.setattr(epics_backend, "caput", _fake_caput(calls))
+    monkeypatch.setattr(epics_backend, "cainfo", no_cainfo)
+    await _conn().put("PV:X", value, timeout=5.0)
+    assert calls == [("PV:X", value, {"wait": True, "timeout": 5.0, "throw": False})]
+
+
+@pytest.mark.parametrize("text,reason", [("abcde", "5 characters and the array holds 4"), ("\u20ac", "latin-1")])
+async def test_put_ca_text_a_char_array_cannot_hold_is_refused(monkeypatch, text, reason):
+    calls = []
+    monkeypatch.setattr(epics_backend, "caput", _fake_caput(calls))
+    monkeypatch.setattr(epics_backend, "cainfo", _fake_cainfo(datatype=DBR_CHAR, count=4))
+    with pytest.raises(PVWriteFailed, match=reason):
+        await _conn().put("PV:X", text)
+    assert calls == []
+
+
+async def test_put_ca_text_to_an_unreachable_channel_raises(monkeypatch):
+    calls = []
+    monkeypatch.setattr(epics_backend, "caput", _fake_caput(calls))
+    monkeypatch.setattr(epics_backend, "cainfo", _fake_cainfo(ok=False))
+    with pytest.raises(PVWriteFailed):
+        await _conn().put("PV:X", "abc")
+    assert calls == []
 
 
 async def test_put_ca_not_ok_raises(monkeypatch):
